@@ -13,7 +13,7 @@ flutter pub get
 | 01 | `01-flutter-setup` | Done | Desktop project, Riverpod, routing, theme, app shell |
 | 02 | `02-local-ai-integration` | Done | Gemma 4 E2B via Flutter Edge AI and LiteRT-LM, streaming chat |
 | 03 | `03-onboarding-model-management` | Done | Onboarding, device checks, model download with progress |
-| 04 | `04-local-vector-db` | Planned | SQLite vector storage, schema, similarity search |
+| 04 | `04-local-vector-db` | Done | SQLite vector storage, schema, similarity search |
 | 05 | `05-embeddings` | Planned | Local embedding model, chunking, indexing status |
 | 06 | `06-rag` | Planned | Retrieval-augmented answers with source documents |
 | 07 | `07-final-app` | Planned | Document import, persistence, settings, polish |
@@ -82,5 +82,26 @@ What to look at: `lib/features/onboarding/device_requirements.dart`,
 `lib/services/device/device_info_service.dart`, `lib/app/router.dart`.
 
 ## 04 – Local vector database
+
+Goal: store documents, chunks and embeddings locally and search them by
+similarity.
+
+- Evaluated SQLite vector options for desktop (see
+  [architecture](architecture.md#local-vector-database)) and chose
+  `flutter_edge_ai_sqlite` (sqlite-vec) for vectors with `sqlite3` for
+  relational data.
+- Entities: `KnowledgeDocument`, `DocumentChunk`, `EmbeddedChunk`, `SearchHit`.
+- `KnowledgeBaseDatabase`: schema and migration, insert, retrieve, update
+  status, delete, replace chunks, KNN search with a similarity threshold.
+- Host tests use deterministic 4-dimensional vectors (one axis per topic) to
+  check ranking, thresholds, deletion, replacement, persistence and profile
+  protection. An on-device test checks the 768-dimensional profile inside the
+  packaged app.
+- The Documents screen now reads from the database.
+
+What to look at: `lib/services/database/knowledge_base_database.dart`,
+`test/knowledge_base_database_test.dart`.
+
+## 05 – Embeddings
 
 Planned.

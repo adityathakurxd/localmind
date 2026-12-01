@@ -187,6 +187,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.22.1"
+  flutter_edge_ai_rag:
+    dependency: "direct main"
+    description:
+      name: flutter_edge_ai_rag
+      sha256: "477d7a3d7c93577732a5b985b96b3c4b31082fe3088e49d500d56a1f143a0c2e"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.3.0"
+  flutter_edge_ai_sqlite:
+    dependency: "direct main"
+    description:
+      name: flutter_edge_ai_sqlite
+      sha256: f541bd96a656dc5db8d87be077ece4485fb7514f173a8616c720a659985f7f50
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.3.0"
   flutter_lints:
     dependency: "direct dev"
     description:
@@ -231,6 +247,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.4"
+  glob:
+    dependency: transitive
+    description:
+      name: glob
+      sha256: "218aeb56050c714f62a3182775320dfa04602b55074873e24e31bbd39bda96fb"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.2.0"
   go_router:
     dependency: "direct main"
     description:
@@ -420,6 +444,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.1.0"
+  native_toolchain_c:
+    dependency: transitive
+    description:
+      name: native_toolchain_c
+      sha256: "120b6fc66acd8a5ddeaeb1e59b78836bb3ec9919bd9d9dfb1e2401985710c2c0"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.19.6"
   nm:
     dependency: transitive
     description:
@@ -445,7 +477,7 @@ packages:
     source: hosted
     version: "3.0.0"
   path:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: path
       sha256: "75cca69d1490965be98c73ceaea117e8a04dd21217b37b292c9ddbec0d955bc5"
@@ -633,6 +665,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.10.2"
+  sqlite3:
+    dependency: "direct main"
+    description:
+      name: sqlite3
+      sha256: "1ae2e821614e7b69628ecb64273e8bc5401b14ab166ee7ea0035c35bb136cbd7"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.9.2"
   stack_trace:
     dependency: transitive
     description:

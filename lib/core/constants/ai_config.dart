@@ -2,6 +2,7 @@ import 'dart:ffi' show Abi;
 
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
+import 'package:flutter_edge_ai_rag/flutter_edge_ai_rag.dart';
 
 abstract final class AiConfig {
   /// Gemma 4 E2B instruction-tuned, the generic `.litertlm` build that runs on
@@ -12,6 +13,18 @@ abstract final class AiConfig {
   static String get chatModelName => LiteRtLmModels.gemma4E2bIt.displayName;
   static String get chatModelFileName => chatModel.file.installFilename;
   static int get chatModelSizeBytes => chatModel.file.sizeBytes;
+
+  /// EmbeddingGemma 2 Text 270M: 768-dimensional text embeddings, 165 MB,
+  /// tokenizer included. Separate from the chat model.
+  static final LiteRtEmbedderVariant embeddingModel =
+      LiteRtEmbedders.embeddinggemma2Text270m.generic;
+
+  /// Identifies the vector space stored in the knowledge base. The store
+  /// refuses to mix vectors from a different embedding model.
+  static final embeddingProfile = EmbeddingProfile(
+    id: embeddingModel.ragProfileId,
+    dimension: embeddingModel.dimension,
+  );
 
   /// The whole context window: system prompt, history and reply together.
   static const contextWindowTokens = 4096;

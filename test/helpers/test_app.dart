@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localmind/app/app.dart';
+import 'package:localmind/features/documents/documents_screen.dart';
 import 'package:localmind/services/ai/inference_service.dart';
 import 'package:localmind/services/device/device_info_service.dart';
 import 'package:localmind/services/storage/app_preferences.dart';
@@ -50,6 +51,7 @@ List<Override> testOverrides({
     inference ?? FakeInferenceService(),
   ),
   deviceInfoServiceProvider.overrideWithValue(FakeDeviceInfoService(device)),
+  documentListProvider.overrideWith((ref) async => []),
 ];
 
 Future<void> pumpApp(

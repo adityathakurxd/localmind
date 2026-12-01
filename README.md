@@ -10,21 +10,21 @@ This repository is built progressively as a hands-on workshop. Each milestone
 is a Git tag you can check out and run. See
 [docs/workshop-roadmap.md](docs/workshop-roadmap.md).
 
-## Current status: Milestone 03 – Onboarding and model management
+## Current status: Milestone 04 – Local vector database
 
-- First-run onboarding: welcome, device check, model download, ready
-- Device check reads the platform, installed memory and free disk space and
-  explains the model's needs. Low memory shows a warning but never blocks;
-  only an unsupported processor or too little disk space stop the download
-- Download progress with size, cancel, typed errors and retry
-- The model is loaded automatically after installation
-- Onboarding completion and the installed model are saved locally
-  (`shared_preferences`), so returning users go straight to the app
-- "Set up later" lets users explore the app without the model
+- SQLite knowledge base (`package:sqlite3`) with `documents` and `chunks`
+  tables, versioned with `PRAGMA user_version`
+- Vector storage with `flutter_edge_ai_sqlite`: one embedding per chunk in a
+  sqlite-vec `vec0` table, KNN search inside SQLite, cosine similarity scores
+- Insert, retrieve, update status and delete for documents, chunks and
+  vectors, kept consistent across both stores
+- The vector store is bound to the embedding model's profile, so vectors from
+  a different model can never be mixed in
+- Tested with deterministic sample vectors; no embeddings are generated yet
 
-Earlier milestones: on-device Gemma 4 E2B chat with Flutter Edge AI and
-LiteRT-LM (02); Flutter desktop shell with Riverpod, go_router and a light
-theme (01).
+Earlier milestones: onboarding with device checks and persisted model status
+(03); on-device Gemma 4 E2B chat with Flutter Edge AI and LiteRT-LM (02);
+Flutter desktop shell with Riverpod, go_router and a light theme (01).
 
 ## Requirements
 
@@ -49,9 +49,9 @@ Run `flutter doctor` to check your setup.
 ```sh
 git clone https://github.com/adityathakurxd/localmind.git
 cd localmind
-git checkout 03-onboarding-model-management   # optional: pin to this milestone
+git checkout 04-local-vector-db   # optional: pin to this milestone
 flutter pub get
-flutter run -d macos                           # or: -d windows, -d linux
+flutter run -d macos              # or: -d windows, -d linux
 ```
 
 On first launch, follow the onboarding to check your device and download the
@@ -65,12 +65,16 @@ flutter analyze
 flutter test
 ```
 
+`flutter test` builds the sqlite-vec library into `build/native_assets/`, and
+the database tests load it from there.
+
 On-device tests (the inference test downloads the model if it is missing):
 
 ```sh
 flutter test integration_test/inference_test.dart -d macos \
   --dart-define=ALLOW_MODEL_DOWNLOAD=true
 flutter test integration_test/device_check_test.dart -d macos
+flutter test integration_test/knowledge_base_test.dart -d macos
 ```
 
 ## Documentation

@@ -35,6 +35,9 @@ lib/
     ai/inference_service.dart     The only code that calls Flutter Edge AI
     device/device_info_service.dart  Platform, memory and disk readings
     storage/app_preferences.dart  Onboarding and installed-model flags
+    database/
+      entities.dart               Document, chunk, embedded chunk, search hit
+      knowledge_base_database.dart  SQLite schema, CRUD, vectors, KNN search
   shared/
     widgets/                      App shell, sidebar, page layout, empty state
 ```
@@ -43,7 +46,6 @@ Folders are only created once they contain code. Planned additions:
 
 | Folder | Purpose | Milestone |
 | --- | --- | --- |
-| `services/database/` | SQLite and vector storage | 04 |
 | `features/knowledge_base/` | Indexing and retrieval logic | 05–06 |
 | `services/embeddings/` | Local embedding model | 05 |
 
@@ -123,6 +125,62 @@ reporting a failure.
   successful install and clears them on removal. On startup it reconciles the
   saved status with the engine: files deleted outside the app are reported
   and the status is reset.
+
+## Local vector database
+
+### Options evaluated
+
+| Option | Desktop support | Verdict |
+| --- | --- | --- |
+| `flutter_edge_ai_sqlite` 2.3 (+ `flutter_edge_ai_rag`) | macOS, Windows, Linux (and mobile, web) | **Chosen.** SQLite with the sqlite-vec `vec0` extension bundled per platform through Native Assets. KNN runs inside SQLite. Same ecosystem as the inference engine. Persists the embedding profile and refuses mismatched vectors. |
+| `sqlite_vec` 0.1.7-alpha | partial | Alpha; the extension must be loaded by hand. |
+| `sqlite3` + cosine similarity in Dart | yes | Simple, but every search reads every vector into Dart. |
+| ObjectBox | yes | Fast HNSW index, but not SQLite and a separate data model. |
+
+### Storage layout
+
+```
+<Application Support>/knowledge_base/
+  knowledge.db   package:sqlite3       documents, chunks
+  vectors.db     flutter_edge_ai_sqlite  vec0 table: chunk id → embedding
+```
+
+```sql
+CREATE TABLE documents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  source_path TEXT,
+  content_hash TEXT NOT NULL UNIQUE,   -- SHA-256 of the text, for duplicates
+  size_bytes INTEGER NOT NULL,
+  status TEXT NOT NULL,                -- pending | indexing | indexed | failed
+  chunk_count INTEGER NOT NULL DEFAULT 0,
+  error_message TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE chunks (
+  id TEXT PRIMARY KEY,                 -- '<documentId>:<index>'
+  document_id INTEGER NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+  chunk_index INTEGER NOT NULL,
+  content TEXT NOT NULL
+);
+```
+
+Each vector is stored under the chunk id with metadata
+`{"document_id": "<id>"}`. `document_id` is a declared filter column, so
+`removeWhere` can delete all vectors of a document in one statement.
+
+- **Write order.** `saveChunks` writes vectors first, then the chunk rows in
+  one transaction. A failure in either step removes that document's vectors
+  again, so the two files stay consistent.
+- **Search.** `searchVector` returns chunk ids with cosine similarity
+  (1 = identical). The matching chunks and their document titles are then
+  read from `knowledge.db` in one `IN (…)` query, keeping the KNN order.
+- **Profiles.** The vector file is bound to `AiConfig.embeddingProfile`
+  (EmbeddingGemma 2's profile id and 768 dimensions). Opening it with another
+  profile fails instead of silently mixing vector spaces.
+- `sqlite3` calls are synchronous. They are fast for a personal knowledge base;
+  a very large library would move the database to a background isolate.
 
 ## State management
 

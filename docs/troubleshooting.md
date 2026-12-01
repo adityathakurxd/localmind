@@ -82,6 +82,19 @@ Delete the app's preferences: on macOS
 `~/Library/Containers/com.adityathakur.localmind/`). The model itself stays
 installed and the onboarding detects it.
 
+## Database tests: "Failed to load dynamic library 'vec0…'"
+
+Host tests load sqlite-vec from `build/native_assets/<os>/`, which
+`flutter test` creates by running the package build hooks. Run `flutter test`
+(not `dart test`) and make sure the first run has an internet connection.
+
+## "The knowledge base could not be opened"
+
+The vector file is bound to one embedding model. If the embedding model in
+`AiConfig` changes, the old `vectors.db` is refused. Delete the
+`knowledge_base` folder in the app's Application Support directory and
+re-import your documents.
+
 ## "Changed N dependencies" or version solving failures after checkout
 
 Different milestones may use different package versions. After switching tags,
