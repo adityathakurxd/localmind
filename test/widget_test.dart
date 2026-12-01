@@ -2,14 +2,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localmind/app/app.dart';
 import 'package:localmind/core/constants/app_constants.dart';
+import 'package:localmind/services/ai/inference_service.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'helpers/fake_inference_service.dart';
 
 Future<void> pumpApp(WidgetTester tester, {required Size size}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  await tester.pumpWidget(const ProviderScope(child: LocalMindApp()));
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        inferenceServiceProvider.overrideWithValue(FakeInferenceService()),
+      ],
+      child: const LocalMindApp(),
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -22,7 +32,7 @@ void main() {
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
 
-    expect(find.text('No conversations yet'), findsOneWidget);
+    expect(find.text('Model not ready'), findsOneWidget);
     expect(find.text(AppConstants.appName), findsOneWidget);
   });
 
@@ -37,11 +47,11 @@ void main() {
 
     await tester.tap(find.text('Model'));
     await tester.pumpAndSettle();
-    expect(find.text('No model installed'), findsOneWidget);
+    expect(find.text('Download model'), findsOneWidget);
 
     await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
-    expect(find.text('No conversations yet'), findsOneWidget);
+    expect(find.text('Model not ready'), findsOneWidget);
   });
 
   testWidgets('sidebar collapses to icons in narrow windows', (tester) async {

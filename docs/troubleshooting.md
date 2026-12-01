@@ -28,6 +28,46 @@ are disposable.
 The formatter style follows your Dart SDK's language version. Use the Flutter
 version listed in the README so formatting matches the repository.
 
+## macOS: "The plugin "flutter_edge_ai_litertlm" requires a higher minimum macOS deployment version"
+
+LiteRT-LM needs macOS 14. Both `macos/Podfile` (`platform :osx, '14.0'`) and
+`MACOSX_DEPLOYMENT_TARGET` in `macos/Runner.xcodeproj` must be 14.0.
+
+## Model download fails immediately on macOS
+
+The app is sandboxed. Without `com.apple.security.network.client` in
+`macos/Runner/DebugProfile.entitlements` and `Release.entitlements`, every
+outbound connection is refused.
+
+## Download stops part way
+
+The engine retries transient errors up to 10 times. If it still fails, the
+Model screen shows the reason and a Retry button. Partially downloaded files
+are cleaned up by the engine.
+
+## Model loads on CPU instead of GPU
+
+LiteRT-LM tries the GPU first and falls back to the CPU when the GPU cannot be
+used (for example Linux without a Vulkan driver). The Model screen shows the
+backend in use. CPU inference works but is slower.
+
+## `dlopen` / "library not found" (`libLiteRtLm`)
+
+The native library is fetched by a build hook. Run
+`flutter clean && flutter pub get` and build again with an internet
+connection.
+
+## Intel Macs and Windows on ARM
+
+LiteRT-LM ships no native library for macOS x86_64 or Windows ARM64, so the
+model cannot run there.
+
+## Integration test hangs after removing entitlements
+
+`flutter test integration_test -d macos` talks to the app through the Dart VM
+service, which needs `com.apple.security.network.server`. Only remove
+`network.client` when testing offline behaviour.
+
 ## "Changed N dependencies" or version solving failures after checkout
 
 Different milestones may use different package versions. After switching tags,

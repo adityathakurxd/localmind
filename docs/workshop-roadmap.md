@@ -11,7 +11,7 @@ flutter pub get
 | # | Tag | Status | Summary |
 | --- | --- | --- | --- |
 | 01 | `01-flutter-setup` | Done | Desktop project, Riverpod, routing, theme, app shell |
-| 02 | `02-local-ai-integration` | Planned | Gemma 4 E2B via Flutter Edge AI and LiteRT-LM, streaming chat |
+| 02 | `02-local-ai-integration` | Done | Gemma 4 E2B via Flutter Edge AI and LiteRT-LM, streaming chat |
 | 03 | `03-onboarding-model-management` | Planned | Onboarding, device checks, model download with progress |
 | 04 | `04-local-vector-db` | Planned | SQLite vector storage, schema, similarity search |
 | 05 | `05-embeddings` | Planned | Local embedding model, chunking, indexing status |
@@ -35,5 +35,31 @@ What to look at: `lib/app/router.dart`, `lib/shared/widgets/app_shell.dart`,
 
 ## 02 – Local AI integration
 
-Planned. Integrate the LiteRT-LM engine through Flutter Edge AI, install and
-initialise Gemma 4 E2B, and stream responses into a basic chat UI.
+Goal: run Gemma 4 E2B on device and chat with it.
+
+- Packages: `flutter_edge_ai` (core API) and `flutter_edge_ai_litertlm`
+  (LiteRT-LM engine). The engine's native library is downloaded and
+  SHA-256-verified at build time.
+- `InferenceService` is the only class that calls `FlutterEdgeAi`: initialise,
+  install from the model catalog, load, open chats, unload, uninstall.
+- `ModelController` drives the lifecycle: checking → not installed →
+  downloading (progress, cancel) → loading → ready, with typed download errors
+  and retry.
+- `ChatController` keeps one `ChatSession`, sends each user message and
+  streams tokens into the last message. Stop and New chat are supported.
+- macOS: deployment target 14.0, `network.client` entitlement for the
+  download.
+
+Verified on an M1 Pro (16 GB): the model loads in about 1.3 s on the GPU and
+answers a follow-up question using the earlier turn. Offline check: the
+integration test was run with the `network.client` entitlement removed, so the
+sandbox blocked all outbound connections, and inference still passed.
+
+What to look at: `lib/services/ai/inference_service.dart`,
+`lib/features/model_management/model_controller.dart`,
+`lib/features/chat/chat_controller.dart`,
+`integration_test/inference_test.dart`.
+
+## 03 – Onboarding and model management
+
+Planned.

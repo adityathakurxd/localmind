@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../shared/widgets/empty_state.dart';
 import '../../shared/widgets/page_scaffold.dart';
+import 'model_status_card.dart';
 
 class ModelScreen extends StatelessWidget {
   const ModelScreen({super.key});
@@ -11,13 +11,7 @@ class ModelScreen extends StatelessWidget {
     return const PageScaffold(
       title: 'Model',
       subtitle: 'Manage the on-device language model.',
-      body: EmptyState(
-        icon: Icons.memory_outlined,
-        title: 'No model installed',
-        message:
-            'LocalMind runs Gemma entirely on your computer. Model '
-            'installation and status will appear here.',
-      ),
+      body: SingleChildScrollView(child: ModelStatusCard()),
     );
   }
 }
