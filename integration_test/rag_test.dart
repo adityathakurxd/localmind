@@ -18,14 +18,33 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('Gemma answers from the user\'s documents', (tester) async {
+    String memory(String stage) {
+      final mb = ProcessInfo.currentRss / (1024 * 1024);
+      final peak = ProcessInfo.maxRss / (1024 * 1024);
+      final line =
+          'MEMORY $stage: rss=${mb.toStringAsFixed(0)} MB '
+          'peak=${peak.toStringAsFixed(0)} MB';
+      debugPrint(line);
+      return line;
+    }
+
+    memory('start');
     await InferenceService.initialize();
     final inference = InferenceService();
+    final loadWatch = Stopwatch()..start();
+    await inference.load();
+    debugPrint('TIMING chat model load: ${loadWatch.elapsed}');
+    memory('chat model loaded');
+    loadWatch.reset();
+    await EmbeddingService().load();
+    debugPrint('TIMING embedding model load: ${loadWatch.elapsed}');
     final embeddings = EmbeddingService();
     final directory = await Directory.systemTemp.createTemp('rag_e2e');
     final database = await KnowledgeBaseDatabase.open(
       directory: directory.path,
       profile: AiConfig.embeddingProfile,
     );
+    memory('both models loaded');
     final indexer = DocumentIndexer(database, embeddings);
     final retriever = KnowledgeRetriever(database, embeddings);
 
@@ -87,6 +106,24 @@ void main() {
     final (unrelated, capital) = await ask('What is the capital of Australia?');
     expect(unrelated.outcome, RetrievalOutcome.noMatches);
     expect(capital, contains('Canberra'));
+    memory('after three answers');
+
+    final bulk = Stopwatch()..start();
+    final bulkResult = await indexer.addDocument(
+      title: 'Long notes',
+      text: List.generate(
+        200,
+        (i) =>
+            'Meeting $i: the team discussed milestone $i, agreed on owners '
+            'and deadlines, and noted risks about scope, testing and release '
+            'dates for the quarter.',
+      ).join('\n\n'),
+    );
+    debugPrint(
+      'TIMING indexed ${bulkResult.document.chunkCount} passages '
+      '(${bulkResult.document.sizeBytes} bytes) in ${bulk.elapsed}',
+    );
+    memory('after indexing long document');
 
     await database.close();
     await directory.delete(recursive: true);

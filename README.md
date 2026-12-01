@@ -10,22 +10,35 @@ This repository is built progressively as a hands-on workshop. Each milestone
 is a Git tag you can check out and run. See
 [docs/workshop-roadmap.md](docs/workshop-roadmap.md).
 
-## Current status: Milestone 06 – Retrieval-augmented generation
+## Features (Milestone 07 – final app)
 
-- Questions in **Chat** are embedded, the most relevant passages are retrieved
-  from the knowledge base, and Gemma answers from them with numbered citations
-- Sources are shown under each answer; click one to read the passage
-- Every answer says where it came from: your documents (with a reminder that
-  the model can still make mistakes), or general knowledge when nothing
-  relevant was found, the knowledge base is empty, or search is unavailable
-- Numbers are computed exactly in Dart ("Verified calculations") and Markdown tables keep their column names, so answers about figures are reliable
-- Without relevant documents LocalMind still works as a general chat assistant
-- When retrieved context fills the model's window, the chat restarts the
-  model's memory once and tells you
+- **Private and offline.** Gemma 4 E2B answers and EmbeddingGemma 2 indexes,
+  both on device through Flutter Edge AI and LiteRT-LM. After the one-time
+  model download, nothing needs the network.
+- **Knowledge base.** Import `.txt`, `.md` and `.markdown` files (up to 5 MB
+  each) or paste notes. Documents are chunked, embedded and stored in SQLite
+  with sqlite-vec, with per-document indexing progress, retry, duplicate
+  detection and delete.
+- **Accurate numbers.** Markdown tables keep their column names when
+  indexed, chunks follow document sections, and calculations (changes,
+  percentages, largest and smallest values) are computed exactly in Dart
+  before Gemma explains them. Import tables as Markdown for best results.
+- **Answers with sources.** Questions are answered from the most relevant
+  passages, with numbered citations, source chips that open the passage, and
+  a clear note when an answer comes from general knowledge instead.
+- **Conversations.** Chats are saved locally with their sources; reopen one
+  and the model is reminded of the recent turns.
+- **Polished chat.** Markdown answers, streaming with stop, copy, suggested
+  questions, and a conversation list beside the chat on wide windows.
+- **Settings.** Install, load, unload and remove each model, see install
+  dates and the backend in use, storage usage and location, and delete
+  saved conversations.
+- **Onboarding.** Device check (platform, memory, disk) that explains rather
+  than blocks, then a guided download of both models.
 
-Earlier milestones: local embeddings and indexing (05); SQLite + sqlite-vec
-knowledge base (04); onboarding (03); on-device Gemma chat (02); desktop
-shell (01).
+Milestone history: desktop shell (01), on-device chat (02), onboarding (03),
+vector database (04), embeddings (05), RAG (06), final app (07). See the
+[roadmap](docs/workshop-roadmap.md).
 
 ## Requirements
 
@@ -50,13 +63,13 @@ Run `flutter doctor` to check your setup.
 ```sh
 git clone https://github.com/adityathakurxd/localmind.git
 cd localmind
-git checkout 06-rag               # optional: pin to this milestone
+git checkout 07-final-app         # optional: pin to this milestone
 flutter pub get
 flutter run -d macos              # or: -d windows, -d linux
 ```
 
 On first launch, follow the onboarding to check your device and download the
-models. Add notes in **Documents** and chat in **Chat**.
+models. Import files in **Documents**, then ask questions in **Chat**.
 
 ## Development checks
 
@@ -81,6 +94,35 @@ flutter test integration_test/embedding_test.dart -d macos \
 flutter test integration_test/rag_test.dart -d macos
 flutter test integration_test/answer_accuracy_test.dart -d macos
 ```
+
+## Supported formats
+
+Plain text (`.txt`) and Markdown (`.md`, `.markdown`), UTF-8 encoded, up to
+5 MB per file. PDF and Office documents are not supported yet: they need a
+text extraction library, which would add another native dependency.
+
+## Resource usage
+
+Measured on a MacBook Pro M1 Pro (16 GB), with both models in one
+process:
+
+| Stage | Resident memory |
+| --- | --- |
+| App started | ~330 MB |
+| Gemma 4 E2B loaded (GPU) | ~815 MB |
+| + EmbeddingGemma loaded | ~1.1 GB |
+| After answering and indexing | ~1.3 GB |
+
+| Operation | Time |
+| --- | --- |
+| Load Gemma 4 E2B | 1.5 s |
+| Load EmbeddingGemma | 0.2 s |
+| Retrieve + answer a question | 0.5–1.3 s |
+| Index 30 KB of text (40 passages) | 5.6 s |
+
+The model files are memory-mapped, so the operating system can reclaim
+their pages under pressure; resident memory is not the same as memory the
+app cannot give back. Disk: 2.75 GB for the models.
 
 ## Documentation
 

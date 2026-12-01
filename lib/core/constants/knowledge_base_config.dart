@@ -20,4 +20,17 @@ abstract final class KnowledgeBaseConfig {
   /// against the passage that answers them and 0.50–0.64 against unrelated
   /// passages, so 0.68 sits in the gap.
   static const minSimilarity = 0.68;
+
+  /// File types that can be imported. Their text is read as UTF-8.
+  static const importExtensions = ['txt', 'md', 'markdown'];
+
+  /// macOS needs Uniform Type Identifiers for the file dialog filter.
+  static const importTypeIdentifiers = [
+    'public.plain-text',
+    'net.daringfireball.markdown',
+  ];
+
+  /// Larger files are refused: a personal note this size is unusual and
+  /// would take a long time to embed.
+  static const maxImportBytes = 5 * 1000 * 1000;
 }

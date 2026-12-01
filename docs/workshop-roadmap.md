@@ -16,7 +16,7 @@ flutter pub get
 | 04 | `04-local-vector-db` | Done | SQLite vector storage, schema, similarity search |
 | 05 | `05-embeddings` | Done | Local embedding model, chunking, indexing status |
 | 06 | `06-rag` | Done | Retrieval-augmented answers with source documents |
-| 07 | `07-final-app` | Planned | Document import, persistence, settings, polish |
+| 07 | `07-final-app` | Done | Document import, persistence, settings, polish |
 
 ## 01 – Flutter setup
 
@@ -153,4 +153,21 @@ What to look at: `lib/features/knowledge_base/knowledge_retriever.dart`,
 
 ## 07 – Final application polish
 
-Planned.
+Goal: a complete, everyday-usable app.
+
+- Document import with the native file dialog (`file_selector`): `.txt`,
+  `.md`, `.markdown`, UTF-8, up to 5 MB; per-file summary of imported,
+  duplicate and failed files.
+- Conversation persistence (`conversations.db`) with sources; conversation
+  list beside the chat; reopened chats replay recent turns into the model.
+- Chat: Markdown answers (`flutter_markdown_plus` with a style sheet built
+  from our `material_ui` theme), copy, suggested questions, knowledge-base
+  aware empty states.
+- Settings page: both models with install date and backend, storage usage and
+  location, delete all conversations. The chat model loads at startup.
+- Verified offline: the full RAG flow passes with the `network.client`
+  entitlement removed. Memory and timings are recorded in the README.
+
+What to look at: `lib/services/database/conversation_store.dart`,
+`lib/features/chat/chat_controller.dart`,
+`lib/features/documents/documents_controller.dart`.

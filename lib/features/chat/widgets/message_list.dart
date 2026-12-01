@@ -1,8 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../chat_controller.dart';
 import 'answer_grounding.dart';
+import 'markdown_text.dart';
 
 class MessageList extends StatelessWidget {
   const MessageList({
@@ -26,7 +28,11 @@ class MessageList extends StatelessWidget {
         final isPending = isGenerating && index == 0 && message.text.isEmpty;
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
-          child: MessageBubble(message: message, isPending: isPending),
+          child: MessageBubble(
+            message: message,
+            isPending: isPending,
+            isStreaming: isGenerating && index == 0,
+          ),
         );
       },
     );
@@ -37,11 +43,20 @@ class MessageBubble extends StatelessWidget {
   const MessageBubble({
     required this.message,
     this.isPending = false,
+    this.isStreaming = false,
     super.key,
   });
 
   final ChatMessage message;
   final bool isPending;
+  final bool isStreaming;
+
+  Future<void> _copy(BuildContext context) async {
+    await Clipboard.setData(ClipboardData(text: message.text));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Answer copied')));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,14 +88,27 @@ class MessageBubble extends StatelessWidget {
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              else
+              else if (message.isUser || message.isError)
                 SelectableText(
                   message.text,
                   style: TextStyle(color: foreground, height: 1.45),
-                ),
+                )
+              else
+                MarkdownText(message.text, color: foreground),
               if (!message.isUser && !message.isError) ...[
                 const SizedBox(height: 10),
                 AnswerGrounding(message: message),
+                if (!isStreaming && message.text.isNotEmpty)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: IconButton(
+                      tooltip: 'Copy answer',
+                      visualDensity: VisualDensity.compact,
+                      iconSize: 16,
+                      icon: const Icon(Icons.content_copy),
+                      onPressed: () => _copy(context),
+                    ),
+                  ),
               ],
             ],
           ),

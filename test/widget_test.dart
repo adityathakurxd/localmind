@@ -41,6 +41,7 @@ void main() {
     await tester.tap(find.text('Open LocalMind'));
     await tester.pumpAndSettle();
     expect(find.text('How can I help?'), findsOneWidget);
+    expect(find.text('Add documents'), findsOneWidget);
     expect(preferences.isOnboardingComplete, isTrue);
     for (final kind in ModelKind.values) {
       expect(preferences.installedModel(kind), isNotNull);
@@ -60,14 +61,18 @@ void main() {
     expect(preferences.isOnboardingComplete, isTrue);
   });
 
-  testWidgets('returning users skip onboarding', (tester) async {
+  testWidgets('returning users skip onboarding and the model loads', (
+    tester,
+  ) async {
+    final inference = FakeInferenceService(installed: true);
     await pumpApp(
       tester,
       preferences: await createTestPreferences(onboardingComplete: true),
-      inference: FakeInferenceService(installed: true),
+      inference: inference,
     );
 
-    expect(find.text('Model not loaded'), findsOneWidget);
+    expect(inference.loaded, isTrue);
+    expect(find.text('How can I help?'), findsOneWidget);
   });
 
   testWidgets('sidebar navigates between sections', (tester) async {
@@ -80,9 +85,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No documents yet'), findsOneWidget);
 
-    await tester.tap(find.text('Models'));
+    await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Download model'), findsNWidgets(2));
+    expect(find.text('Storage and data'), findsOneWidget);
 
     await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();

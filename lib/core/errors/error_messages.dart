@@ -16,9 +16,10 @@ String describeError(Object error) {
     EmbeddingInputTooLongException() =>
       'A passage was too long for the embedding model.',
     EmbeddingLoadException() =>
-      'The embedding model could not be loaded. Check it on the Models page.',
+      'The embedding model could not be loaded. Check it on the Settings page.',
     ContextLimitException() =>
       'This conversation is too long for the model. Start a new chat.',
+    FormatException(:final message) => message,
     _ => error.toString(),
   };
 }

@@ -55,6 +55,7 @@ class FakeInferenceService with FakeModelLifecycle implements InferenceService {
   int contextLimitFailures = 0;
   final sentMessages = <String>[];
   final openedInstructions = <String?>[];
+  final replayedHistories = <List<ChatTurn>>[];
   int closedSessions = 0;
 
   @override
@@ -64,8 +65,12 @@ class FakeInferenceService with FakeModelLifecycle implements InferenceService {
   String get fileName => 'fake-chat.litertlm';
 
   @override
-  Future<ChatSession> openChat({String? systemInstruction}) async {
+  Future<ChatSession> openChat({
+    String? systemInstruction,
+    List<ChatTurn> history = const [],
+  }) async {
     openedInstructions.add(systemInstruction);
+    replayedHistories.add(history);
     return _FakeChatSession(this);
   }
 }

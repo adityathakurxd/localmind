@@ -37,6 +37,14 @@ abstract final class AiConfig {
   /// Upper bound for a single reply.
   static const maxOutputTokens = 1024;
 
+  /// Messages replayed into the model when a saved conversation is reopened.
+  /// Only questions and answers are replayed, not the retrieved excerpts.
+  static const replayedMessages = 6;
+
+  /// Load the chat model when the app starts, if it is installed, so the
+  /// first question does not wait for it.
+  static const loadChatModelOnStartup = true;
+
   static const preferredBackend = PreferredBackend.gpu;
 
   /// CPU architectures LiteRT-LM ships native libraries for on desktop.

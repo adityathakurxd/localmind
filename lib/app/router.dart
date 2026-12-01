@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/chat/chat_screen.dart';
 import '../features/documents/documents_screen.dart';
-import '../features/model_management/model_screen.dart';
+import '../features/model_management/settings_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../services/storage/app_preferences.dart';
 import '../shared/widgets/app_shell.dart';
@@ -12,7 +12,7 @@ abstract final class AppRoutes {
   static const onboarding = '/onboarding';
   static const chat = '/chat';
   static const documents = '/documents';
-  static const model = '/model';
+  static const settings = '/settings';
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -54,8 +54,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.model,
-                builder: (context, state) => const ModelScreen(),
+                path: AppRoutes.settings,
+                builder: (context, state) => const SettingsScreen(),
               ),
             ],
           ),

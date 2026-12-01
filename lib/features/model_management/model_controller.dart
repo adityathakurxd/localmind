@@ -1,6 +1,7 @@
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/ai_config.dart';
 import '../../core/errors/error_messages.dart';
 import '../../services/ai/inference_service.dart';
 import '../../services/ai/local_model_service.dart';
@@ -61,8 +62,16 @@ class ModelController extends Notifier<ModelState> {
 
   @override
   ModelState build() {
-    Future.microtask(refresh);
+    Future.microtask(_startUp);
     return const ModelState(status: ModelStatus.checking);
+  }
+
+  Future<void> _startUp() async {
+    await refresh();
+    final loadNow = kind == ModelKind.chat && AiConfig.loadChatModelOnStartup;
+    if (loadNow && ref.mounted && state.status == ModelStatus.installed) {
+      await load();
+    }
   }
 
   /// Reconciles the saved installation status with the files on disk.

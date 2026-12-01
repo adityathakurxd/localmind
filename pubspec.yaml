@@ -8,13 +8,16 @@ environment:
   sdk: ^3.14.0
 
 dependencies:
+  cross_file: ^0.3.5+5
   crypto: ^3.0.8
+  file_selector: ^1.1.0
   flutter:
     sdk: flutter
   flutter_edge_ai: ^2.8.0
   flutter_edge_ai_litertlm: ^1.22.1
   flutter_edge_ai_rag: ^1.3.0
   flutter_edge_ai_sqlite: ^2.3.0
+  flutter_markdown_plus: ^1.0.12
   flutter_riverpod: ^3.5.0
   go_router: ^18.1.5
   material_ui: ^1.2.0

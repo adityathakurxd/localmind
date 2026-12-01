@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/utils/format_bytes.dart';
+import '../../core/utils/format_date.dart';
+import '../../services/storage/app_preferences.dart';
 import 'model_controller.dart';
 
 class ModelStatusCard extends ConsumerWidget {
@@ -19,6 +21,9 @@ class ModelStatusCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final model = ref.watch(modelControllerProvider(kind));
     final service = ref.watch(localModelServiceProvider(kind));
+    final installedAt = model.isInstalled
+        ? ref.watch(appPreferencesProvider).installedModelAt(kind)
+        : null;
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -48,7 +53,11 @@ class ModelStatusCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '$description · ${formatBytes(service.downloadSizeBytes)}',
+              [
+                description,
+                formatBytes(service.downloadSizeBytes),
+                if (installedAt != null) 'Installed ${formatDate(installedAt)}',
+              ].join(' · '),
               style: textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),

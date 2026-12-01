@@ -1,6 +1,8 @@
 PODS:
   - connectivity_plus (0.0.1):
     - FlutterMacOS
+  - file_selector_macos (0.0.1):
+    - FlutterMacOS
   - flutter_edge_ai (2.8.0):
     - FlutterMacOS
   - flutter_edge_ai_litertlm (1.22.1):
@@ -14,6 +16,7 @@ PODS:
 
 DEPENDENCIES:
   - connectivity_plus (from `Flutter/ephemeral/.symlinks/plugins/connectivity_plus/macos`)
+  - file_selector_macos (from `Flutter/ephemeral/.symlinks/plugins/file_selector_macos/macos`)
   - flutter_edge_ai (from `Flutter/ephemeral/.symlinks/plugins/flutter_edge_ai/macos`)
   - flutter_edge_ai_litertlm (from `Flutter/ephemeral/.symlinks/plugins/flutter_edge_ai_litertlm/macos`)
   - FlutterMacOS (from `Flutter/ephemeral`)
@@ -23,6 +26,8 @@ DEPENDENCIES:
 EXTERNAL SOURCES:
   connectivity_plus:
     :path: Flutter/ephemeral/.symlinks/plugins/connectivity_plus/macos
+  file_selector_macos:
+    :path: Flutter/ephemeral/.symlinks/plugins/file_selector_macos/macos
   flutter_edge_ai:
     :path: Flutter/ephemeral/.symlinks/plugins/flutter_edge_ai/macos
   flutter_edge_ai_litertlm:
@@ -36,6 +41,7 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   connectivity_plus: 4adf20a405e25b42b9c9f87feff8f4b6fde18a4e
+  file_selector_macos: 3af0fddc391c32a6a3956a7d3898ca3a86057a4f
   flutter_edge_ai: 067c6c6456b244b23f8bd631d5fbf3a4bc139495
   flutter_edge_ai_litertlm: 6ae065edc98b8ab13c0f7ef9673c3692be6d4068
   FlutterMacOS: c232990155153907050900a2e175c7773903ba4e

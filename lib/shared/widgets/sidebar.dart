@@ -28,9 +28,9 @@ const sidebarDestinations = [
     selectedIcon: Icons.description,
   ),
   SidebarDestination(
-    label: 'Models',
-    icon: Icons.memory_outlined,
-    selectedIcon: Icons.memory,
+    label: 'Settings',
+    icon: Icons.tune_outlined,
+    selectedIcon: Icons.tune,
   ),
 ];
 

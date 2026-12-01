@@ -16,7 +16,7 @@ lib/
       ai_config.dart              Model choices, context window, thresholds
       knowledge_base_config.dart  Chunk size, overlap, batch size
     errors/error_messages.dart    Maps engine/download errors to UI messages
-    utils/format_bytes.dart
+    utils/                        Byte and date formatting
   features/
     onboarding/
       onboarding_controller.dart  Current step, completion
@@ -26,9 +26,10 @@ lib/
     chat/
       chat_controller.dart        Retrieve, prompt, stream; sources per reply
       chat_screen.dart
-      widgets/                    Message list, composer, answer grounding
+      widgets/                    Messages (Markdown), composer, sources,
+                                  conversation list
     documents/
-      documents_controller.dart   List, add, retry, delete, indexing progress
+      documents_controller.dart   Import files, add notes, retry, delete, progress
       documents_screen.dart
       widgets/                    Add-note dialog, document tile
     knowledge_base/
@@ -40,7 +41,7 @@ lib/
       rag_prompt.dart             System instruction and prompt with excerpts
     model_management/
       model_controller.dart       Install / load / unload lifecycle, per ModelKind
-      model_screen.dart
+      settings_screen.dart        Model cards, storage usage, data actions
       model_status_card.dart
   services/
     ai/
@@ -52,6 +53,7 @@ lib/
     database/
       entities.dart               Document, chunk, embedded chunk, search hit
       knowledge_base_database.dart  SQLite schema, CRUD, vectors, KNN search
+      conversation_store.dart     Saved conversations and messages
   shared/
     widgets/                      App shell, sidebar, page layout, empty state
 ```
@@ -306,6 +308,52 @@ Before these changes, a Google Docs text export flattened the growth table
 into one run-on line and Gemma confused 96,000 monthly views with
 subscribers, named March instead of April, and misread why publishing
 frequency was not increased. After: 10/10 answers correct in repeated runs.
+
+## Conversations
+
+`conversations.db` (package:sqlite3) sits next to the knowledge base:
+
+```sql
+CREATE TABLE conversations (id, title, created_at, updated_at);
+CREATE TABLE messages (
+  id, conversation_id REFERENCES conversations ON DELETE CASCADE,
+  is_user, content, is_error,
+  retrieval_outcome,   -- grounded | noMatches | emptyKnowledgeBase | unavailable
+  sources,             -- JSON: chunk id, document, passage text, similarity
+  history_reset
+);
+```
+
+- The first question creates a conversation titled after it; each finished
+  exchange is saved. Saving is best effort and never interrupts the chat.
+- Sources are stored with the passage text, so they still open after the
+  document is deleted.
+- Reopening a conversation shows it immediately. When the next question is
+  asked, a new model session is opened and the last 6 questions and answers
+  are replayed with `InferenceChat.clearHistory(replayHistory:)`. Excerpts
+  are not replayed, which keeps the context window free for new ones.
+
+## Document import
+
+`file_selector` opens the native file dialog, filtered to `.txt`, `.md` and
+`.markdown` (with Uniform Type Identifiers on macOS). The sandboxed macOS app
+has `com.apple.security.files.user-selected.read-only` so it can read the
+files the user picks. Each file is checked (extension, 5 MB limit, valid
+UTF-8) and indexed in turn; one bad file is reported and does not stop the
+others.
+
+## Performance notes
+
+- Model weights are memory-mapped by LiteRT-LM. Both models together keep
+  about 1.1–1.3 GB resident on an M1 Pro (see the README).
+- The chat model loads at startup (`AiConfig.loadChatModelOnStartup`) so the
+  first question does not wait; the embedder loads on first use (0.2 s).
+- Embedding runs in the engine's worker, in batches of 8, so the UI stays
+  responsive while indexing. About 140 ms per passage on the M1 Pro CPU.
+- SQLite calls run on the UI isolate. They take well under a millisecond for
+  a personal knowledge base; a very large library would move them to an
+  isolate.
+- Markdown is re-parsed for each streamed token of the visible answer only.
 
 ## State management
 

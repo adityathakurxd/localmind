@@ -59,12 +59,29 @@ class InferenceService implements LocalModelService {
     );
   }
 
-  Future<ChatSession> openChat({String? systemInstruction}) async {
+  /// Opens a conversation. [history] (oldest first) is replayed into the
+  /// model so that a saved conversation can continue where it left off.
+  /// Disk space used by every model file the engine manages.
+  static Future<int> modelStorageBytes() async =>
+      (await FlutterEdgeAi.getStorageInfo()).totalSizeBytes;
+
+  Future<ChatSession> openChat({
+    String? systemInstruction,
+    List<ChatTurn> history = const [],
+  }) async {
     final model = await _activeModel();
     final chat = await model.openChat(
       systemInstruction: systemInstruction ?? AiConfig.systemInstruction,
       maxOutputTokens: AiConfig.maxOutputTokens,
     );
+    if (history.isNotEmpty) {
+      await chat.clearHistory(
+        replayHistory: [
+          for (final turn in history)
+            Message.text(text: turn.text, isUser: turn.isUser),
+        ],
+      );
+    }
     return _EdgeAiChatSession(chat);
   }
 
@@ -81,6 +98,8 @@ class InferenceService implements LocalModelService {
     await FlutterEdgeAi.uninstallModel(fileName);
   }
 }
+
+typedef ChatTurn = ({String text, bool isUser});
 
 /// A multi-turn conversation with the model. The model keeps the history.
 abstract interface class ChatSession {

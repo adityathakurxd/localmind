@@ -136,6 +136,26 @@ Each question adds retrieved passages to the model's memory. When the 4096
 token window is full, LocalMind restarts the model's conversation and answers
 the question again. Use **New chat** for unrelated topics.
 
+## Import: ".pdf files are not supported" or "not UTF-8 text"
+
+Only plain text and Markdown in UTF-8 can be imported. Export other formats
+to text first, or re-save the file as UTF-8.
+
+## The file dialog shows no files on macOS
+
+The filter uses the plain-text and Markdown type identifiers. Files with an
+unusual extension or type may be greyed out; rename them to `.txt` or `.md`.
+If reading fails after choosing a file, check that
+`com.apple.security.files.user-selected.read-only` is in both entitlement
+files.
+
+## Saved conversations do not appear
+
+They are in `conversations.db` in the app's Application Support directory
+(shown on the Settings page). Conversations are saved after each answer
+finishes; a question that is still being answered when the app quits is not
+saved.
+
 ## Wrong numbers or mixed-up columns from documents with tables
 
 Import documents as Markdown (Google Docs: File → Download → Markdown). Its

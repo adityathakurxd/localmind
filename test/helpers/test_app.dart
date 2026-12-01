@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localmind/app/app.dart';
 import 'package:localmind/features/documents/documents_controller.dart';
+import 'package:localmind/features/model_management/settings_screen.dart';
+import 'package:localmind/services/database/conversation_store.dart';
 import 'package:localmind/services/database/entities.dart';
 import 'package:localmind/services/embeddings/embedding_service.dart';
 import 'package:localmind/services/ai/inference_service.dart';
@@ -69,6 +71,11 @@ List<Override> testOverrides({
     embedding ?? FakeEmbeddingService(installed: false),
   ),
   documentsControllerProvider.overrideWith(FakeDocumentsController.new),
+  conversationListProvider.overrideWith((ref) async => []),
+  storageUsageProvider.overrideWith(
+    (ref) async =>
+        const StorageUsage(location: '/test', modelBytes: 2000, dataBytes: 100),
+  ),
 ];
 
 Future<void> pumpApp(
