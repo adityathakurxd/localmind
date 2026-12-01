@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/widgets/status_pill.dart';
 import '../../knowledge_base/knowledge_retriever.dart';
 import '../chat_controller.dart';
 import 'source_chips.dart';
@@ -26,30 +27,43 @@ class AnswerGrounding extends StatelessWidget {
         if (retrieval.outcome == RetrievalOutcome.grounded) ...[
           SourceChips(hits: retrieval.hits),
           const SizedBox(height: 8),
-          _Note(
+          const StatusPill(
+            label: 'From your documents',
+            tone: StatusTone.info,
             icon: Icons.fact_check_outlined,
+          ),
+          const SizedBox(height: 6),
+          _Note(
+            icon: Icons.info_outline,
             text:
                 'Based on passages from your documents. The model can still '
                 'make mistakes, so check the sources.',
             style: small,
           ),
-        ] else
+        ] else if (retrieval.outcome == RetrievalOutcome.emptyKnowledgeBase)
+          const StatusPill(
+            label: 'General knowledge',
+            tone: StatusTone.neutral,
+            icon: Icons.public,
+          )
+        else ...[
+          const StatusPill(
+            label: 'General knowledge',
+            tone: StatusTone.warning,
+            icon: Icons.public,
+          ),
+          const SizedBox(height: 6),
           _Note(
             icon: Icons.info_outline,
-            text: switch (retrieval.outcome) {
-              RetrievalOutcome.noMatches =>
-                'Nothing in your documents matched this question, so the '
-                    "answer comes from the model's general knowledge.",
-              RetrievalOutcome.emptyKnowledgeBase =>
-                'No documents yet, so this answer comes from the model\'s '
-                    'general knowledge.',
-              _ =>
-                'Your documents could not be searched (is the embedding model '
-                    "installed?). This answer comes from the model's general "
-                    'knowledge.',
-            },
+            text: retrieval.outcome == RetrievalOutcome.noMatches
+                ? 'Nothing in your documents matched this question, so the '
+                      "answer comes from the model's general knowledge."
+                : 'Your documents could not be searched (is the embedding '
+                      'model installed?), so the answer comes from the '
+                      "model's general knowledge.",
             style: small,
           ),
+        ],
         if (message.historyWasReset) ...[
           const SizedBox(height: 6),
           _Note(

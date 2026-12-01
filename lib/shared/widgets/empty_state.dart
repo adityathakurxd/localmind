@@ -30,11 +30,10 @@ class EmptyState extends StatelessWidget {
               width: 56,
               height: 56,
               decoration: BoxDecoration(
-                color: AppColors.surfaceMuted,
+                color: AppColors.lightBlue,
                 borderRadius: BorderRadius.circular(AppTheme.radius * 1.5),
-                border: Border.all(color: AppColors.border),
               ),
-              child: Icon(icon, color: colorScheme.onSurfaceVariant),
+              child: Icon(icon, color: AppColors.primary),
             ),
             const SizedBox(height: 16),
             Text(

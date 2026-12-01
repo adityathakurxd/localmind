@@ -37,7 +37,7 @@ class ChatScreen extends ConsumerWidget {
             icon: const Icon(Icons.history),
             onPressed: () => _showConversations(context),
           ),
-        if (hasMessages) ...[
+        if (hasMessages && !showPanel) ...[
           const SizedBox(width: 8),
           OutlinedButton.icon(
             onPressed: controller.newChat,

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localmind/core/constants/app_constants.dart';
 import 'package:localmind/services/ai/local_model_service.dart';
+import 'package:localmind/shared/widgets/brand_logo.dart';
 import 'package:material_ui/material_ui.dart' show Size;
 
 import 'helpers/fake_embedding_service.dart';
@@ -11,7 +12,7 @@ void main() {
   testWidgets('new users start on onboarding', (tester) async {
     await pumpApp(tester, preferences: await createTestPreferences());
 
-    expect(find.text('Welcome to ${AppConstants.appName}'), findsOneWidget);
+    expect(find.text(AppConstants.tagline), findsOneWidget);
   });
 
   testWidgets('onboarding checks the device, installs and enters the app', (
@@ -102,7 +103,8 @@ void main() {
       size: const Size(760, 600),
     );
 
-    expect(find.text(AppConstants.appName), findsNothing);
+    expect(find.byType(BrandWordmark), findsNothing);
+    expect(find.byType(BrandSymbol), findsOneWidget);
     expect(find.byTooltip('Documents'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Documents'));

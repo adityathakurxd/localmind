@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/errors/error_messages.dart';
 import '../../../core/utils/format_bytes.dart';
+import '../../../core/utils/format_date.dart';
+import '../../../shared/widgets/status_pill.dart';
 import '../../../services/database/entities.dart';
 import '../documents_controller.dart';
 
@@ -16,33 +18,53 @@ class DocumentTile extends ConsumerWidget {
     final progress = ref.watch(
       indexingProgressProvider.select((map) => map[document.id]),
     );
-    final colorScheme = Theme.of(context).colorScheme;
     final controller = ref.read(documentsControllerProvider.notifier);
 
-    final status = switch (document.status) {
-      _ when progress != null => 'Indexing… ${(progress * 100).round()}%',
-      IndexingStatus.pending => 'Waiting to be indexed',
-      IndexingStatus.indexing => 'Indexing…',
-      IndexingStatus.indexed =>
-        '${document.chunkCount} passages · ${formatBytes(document.sizeBytes)}',
-      IndexingStatus.failed =>
-        'Indexing failed: ${document.errorMessage ?? 'unknown error'}',
+    final (label, tone) = switch (document.status) {
+      _ when progress != null => (
+        'Indexing ${(progress * 100).round()}%',
+        StatusTone.info,
+      ),
+      IndexingStatus.pending => ('Waiting', StatusTone.neutral),
+      IndexingStatus.indexing => ('Indexing', StatusTone.info),
+      IndexingStatus.indexed => ('Indexed', StatusTone.success),
+      IndexingStatus.failed => ('Failed', StatusTone.danger),
     };
+    final details = document.status == IndexingStatus.failed
+        ? document.errorMessage ?? 'Unknown error'
+        : [
+            if (document.status == IndexingStatus.indexed)
+              '${document.chunkCount} passages',
+            formatBytes(document.sizeBytes),
+            'added ${formatRelativeDate(document.createdAt)}',
+          ].join(' · ');
 
     return ListTile(
-      leading: Icon(
-        document.status == IndexingStatus.failed
+      leading: ToneIcon(
+        icon: document.status == IndexingStatus.failed
             ? Icons.error_outline
             : Icons.description_outlined,
-        color: document.status == IndexingStatus.failed
-            ? colorScheme.error
-            : null,
+        tone: document.status == IndexingStatus.failed
+            ? StatusTone.danger
+            : StatusTone.info,
       ),
-      title: Text(document.title),
+      title: Text(
+        document.title,
+        style: const TextStyle(fontWeight: FontWeight.w500),
+      ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(status),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              StatusPill(label: label, tone: tone),
+              Text(details),
+            ],
+          ),
           if (progress != null) ...[
             const SizedBox(height: 6),
             LinearProgressIndicator(value: progress),

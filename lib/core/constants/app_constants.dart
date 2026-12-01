@@ -1,6 +1,6 @@
 abstract final class AppConstants {
   static const appName = 'LocalMind';
-  static const tagline = 'Your private, offline knowledge assistant';
+  static const tagline = 'Your private, on-device AI assistant.';
 
   /// Below this window width the sidebar collapses to icons only.
   static const compactSidebarBreakpoint = 900.0;

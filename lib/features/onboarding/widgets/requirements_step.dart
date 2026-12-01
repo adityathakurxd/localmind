@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../shared/widgets/status_pill.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
@@ -160,10 +163,10 @@ class _CheckRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final (icon, color) = switch (check.level) {
-      CheckLevel.pass => (Icons.check_circle, Colors.green.shade600),
-      CheckLevel.warning => (Icons.warning_amber_rounded, Colors.orange),
-      CheckLevel.fail => (Icons.cancel, colorScheme.error),
+    final (icon, tone) = switch (check.level) {
+      CheckLevel.pass => (Icons.check, StatusTone.success),
+      CheckLevel.warning => (Icons.priority_high, StatusTone.warning),
+      CheckLevel.fail => (Icons.close, StatusTone.danger),
     };
 
     return Padding(
@@ -171,7 +174,7 @@ class _CheckRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: color),
+          ToneIcon(icon: icon, tone: tone, size: 28),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

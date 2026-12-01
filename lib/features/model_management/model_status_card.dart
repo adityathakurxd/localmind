@@ -1,4 +1,7 @@
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
+
+import '../../shared/widgets/status_pill.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -113,7 +116,15 @@ class _StatusChip extends StatelessWidget {
       },
       ModelStatus.error => 'Error',
     };
-    return Chip(label: Text(label), visualDensity: VisualDensity.compact);
+    final tone = switch (state.status) {
+      ModelStatus.ready => StatusTone.success,
+      ModelStatus.downloading ||
+      ModelStatus.loading ||
+      ModelStatus.checking => StatusTone.info,
+      ModelStatus.error => StatusTone.danger,
+      ModelStatus.installed || ModelStatus.notInstalled => StatusTone.neutral,
+    };
+    return StatusPill(label: label, tone: tone);
   }
 }
 

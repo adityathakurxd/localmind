@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../core/constants/app_constants.dart';
+import 'brand_logo.dart';
+import 'status_pill.dart';
 
 class SidebarDestination {
   const SidebarDestination({
@@ -86,32 +88,13 @@ class _Brand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final logo = Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary,
-        borderRadius: BorderRadius.circular(8),
+    if (isCompact) return const Center(child: BrandSymbol(size: 36));
+    return const Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: EdgeInsets.only(left: 4),
+        child: BrandWordmark(height: 30),
       ),
-      child: Icon(
-        Icons.lock_outline,
-        size: 18,
-        color: Theme.of(context).colorScheme.onPrimary,
-      ),
-    );
-
-    if (isCompact) return Center(child: logo);
-
-    return Row(
-      children: [
-        logo,
-        const SizedBox(width: 10),
-        Text(
-          AppConstants.appName,
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w600),
-        ),
-      ],
     );
   }
 }
@@ -151,7 +134,7 @@ class _SidebarItem extends StatelessWidget {
       title: Text(
         destination.label,
         style: TextStyle(
-          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
         ),
       ),
     );
@@ -165,28 +148,29 @@ class _OfflineBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const label = 'Runs fully on this device';
-    final icon = Icon(
-      Icons.shield_outlined,
-      size: 16,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
-    );
-
-    if (isCompact) return Tooltip(message: label, child: icon);
-
-    return Row(
-      children: [
-        icon,
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+    const message = 'Runs entirely on this device. Works offline.';
+    if (isCompact) {
+      return const Tooltip(
+        message: message,
+        child: Center(
+          child: ToneIcon(
+            icon: Icons.shield_outlined,
+            tone: StatusTone.success,
+            size: 32,
           ),
         ),
-      ],
+      );
+    }
+    return const Tooltip(
+      message: message,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: StatusPill(
+          label: 'On-device · Offline',
+          tone: StatusTone.success,
+          icon: Icons.shield_outlined,
+        ),
+      ),
     );
   }
 }

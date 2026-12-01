@@ -55,3 +55,6 @@ app.*.map.json
 *.sqlite
 .env
 .env.*
+
+# Local Python environment for tool/
+.venv/

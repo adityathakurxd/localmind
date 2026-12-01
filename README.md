@@ -1,6 +1,13 @@
+<p align="center">
+  <img src="assets/brand/wordmark.png" alt="LocalMind" width="360">
+</p>
+
+<p align="center"><b>Your private, on-device AI assistant.</b></p>
+
 # LocalMind
 
-A private, offline-first AI knowledge assistant for desktop, built with Flutter.
+A private knowledge workspace powered by local AI, built with Flutter for
+desktop.
 
 LocalMind lets you import your own documents and notes, index them locally and
 ask questions about them using an on-device Gemma model. Nothing leaves your
@@ -10,7 +17,7 @@ This repository is built progressively as a hands-on workshop. Each milestone
 is a Git tag you can check out and run. See
 [docs/workshop-roadmap.md](docs/workshop-roadmap.md).
 
-## Features (Milestone 07 – final app)
+## Features
 
 - **Private and offline.** Gemma 4 E2B answers and EmbeddingGemma 2 indexes,
   both on device through Flutter Edge AI and LiteRT-LM. After the one-time
@@ -36,9 +43,12 @@ is a Git tag you can check out and run. See
 - **Onboarding.** Device check (platform, memory, disk) that explains rather
   than blocks, then a guided download of both models.
 
+- **Brand design.** LocalMind's logo, palette and Google Sans typography,
+  with a white workspace, blue for primary actions and pastel status colours.
+
 Milestone history: desktop shell (01), on-device chat (02), onboarding (03),
-vector database (04), embeddings (05), RAG (06), final app (07). See the
-[roadmap](docs/workshop-roadmap.md).
+vector database (04), embeddings (05), RAG (06), final app (07), brand
+design (08). See the [roadmap](docs/workshop-roadmap.md).
 
 ## Requirements
 
@@ -63,7 +73,7 @@ Run `flutter doctor` to check your setup.
 ```sh
 git clone https://github.com/adityathakurxd/localmind.git
 cd localmind
-git checkout 07-final-app         # optional: pin to this milestone
+git checkout 08-brand-design      # optional: pin to this milestone
 flutter pub get
 flutter run -d macos              # or: -d windows, -d linux
 ```
@@ -123,6 +133,15 @@ process:
 The model files are memory-mapped, so the operating system can reclaim
 their pages under pressure; resident memory is not the same as memory the
 app cannot give back. Disk: 2.75 GB for the models.
+
+## Licences
+
+- Fonts: `assets/fonts/LocalMindSans-*.ttf` are static, subset instances of
+  [Google Sans](https://github.com/googlefonts/googlesans) under the
+  [SIL Open Font License 1.1](assets/fonts/OFL.txt), renamed as a modified
+  version.
+- Models are downloaded at runtime and are not part of this repository:
+  Gemma 4 E2B and EmbeddingGemma 2 (Apache 2.0).
 
 ## Documentation
 

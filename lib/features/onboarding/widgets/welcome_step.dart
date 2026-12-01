@@ -2,51 +2,85 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../shared/widgets/brand_logo.dart';
+import '../../../shared/widgets/status_pill.dart';
 import '../onboarding_controller.dart';
 
 class WelcomeStep extends ConsumerWidget {
   const WelcomeStep({super.key});
 
+  static const _principles = [
+    (
+      icon: Icons.lock_outline,
+      tone: StatusTone.info,
+      title: 'Private',
+      message: 'Your data stays on your device.',
+    ),
+    (
+      icon: Icons.wifi_off_outlined,
+      tone: StatusTone.success,
+      title: 'Offline',
+      message: 'Works without an internet connection.',
+    ),
+    (
+      icon: Icons.memory_outlined,
+      tone: StatusTone.warning,
+      title: 'Local',
+      message: 'Powered by on-device AI.',
+    ),
+    (
+      icon: Icons.auto_stories_outlined,
+      tone: StatusTone.danger,
+      title: 'Useful',
+      message: 'Understands your notes and documents.',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const BrandWordmark(height: 44),
+        const SizedBox(height: 24),
         Text(
-          'Welcome to ${AppConstants.appName}',
+          AppConstants.tagline,
           style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
         Text(
-          AppConstants.tagline,
+          'A private knowledge workspace: add your notes and documents, then '
+          'ask questions about them. The AI runs on this computer.',
           style: textTheme.bodyLarge?.copyWith(
-            color: colorScheme.onSurfaceVariant,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 28),
-        const _Highlight(
-          icon: Icons.lock_outline,
-          title: 'Private by design',
-          message:
-              'Your documents, questions and answers never leave this '
-              'computer. There is no account and no cloud service.',
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 420 ? 2 : 1;
+            final width = (constraints.maxWidth - 12 * (columns - 1)) / columns;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final principle in _principles)
+                  SizedBox(
+                    width: width,
+                    child: _Principle(
+                      icon: principle.icon,
+                      tone: principle.tone,
+                      title: principle.title,
+                      message: principle.message,
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
-        const _Highlight(
-          icon: Icons.wifi_off_outlined,
-          title: 'Offline first',
-          message:
-              'The AI model runs on your own hardware. After a one-time '
-              'download, LocalMind works without an internet connection.',
-        ),
-        const _Highlight(
-          icon: Icons.auto_stories_outlined,
-          title: 'Grounded in your knowledge',
-          message: 'Answers are built from the notes and documents you add.',
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 28),
         SizedBox(
           width: double.infinity,
           child: FilledButton(
@@ -61,14 +95,16 @@ class WelcomeStep extends ConsumerWidget {
   }
 }
 
-class _Highlight extends StatelessWidget {
-  const _Highlight({
+class _Principle extends StatelessWidget {
+  const _Principle({
     required this.icon,
+    required this.tone,
     required this.title,
     required this.message,
   });
 
   final IconData icon;
+  final StatusTone tone;
   final String title;
   final String message;
 
@@ -76,35 +112,32 @@ class _Highlight extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ToneIcon(icon: icon, tone: tone),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  message,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                message,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

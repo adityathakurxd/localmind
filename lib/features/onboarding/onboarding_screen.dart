@@ -17,7 +17,7 @@ class OnboardingScreen extends ConsumerWidget {
     final step = ref.watch(onboardingControllerProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.sidebar,
+      backgroundColor: AppColors.surfaceMuted,
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -63,7 +63,7 @@ class _StepIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    const labels = ['Welcome', 'Check device', 'Install model'];
+    const labels = ['Welcome', 'Check device', 'Install models'];
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,

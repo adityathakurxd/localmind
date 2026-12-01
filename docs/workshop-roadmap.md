@@ -17,6 +17,7 @@ flutter pub get
 | 05 | `05-embeddings` | Done | Local embedding model, chunking, indexing status |
 | 06 | `06-rag` | Done | Retrieval-augmented answers with source documents |
 | 07 | `07-final-app` | Done | Document import, persistence, settings, polish |
+| 08 | `08-brand-design` | Done | Logo, palette, Google Sans, app icons |
 
 ## 01 – Flutter setup
 
@@ -171,3 +172,22 @@ Goal: a complete, everyday-usable app.
 What to look at: `lib/services/database/conversation_store.dart`,
 `lib/features/chat/chat_controller.dart`,
 `lib/features/documents/documents_controller.dart`.
+
+## 08 – Brand design
+
+Goal: carry the LocalMind brand into the app.
+
+- Palette from the brand direction in `AppColors`, applied through the theme:
+  white workspace, `#02569B` for primary actions and selected navigation,
+  pastels only for status through `StatusPill` / `ToneIcon`.
+- Google Sans bundled offline as LocalMind Sans (static, subset instances
+  under the OFL).
+- Logo in the sidebar (wordmark, or symbol when compact), onboarding and the
+  README; generated macOS and Windows app icons.
+- Onboarding presents the tagline and the four brand principles: Private,
+  Offline, Local, Useful.
+- `tool/generate_brand_assets.py` regenerates every derived asset from the two
+  source logos and the Google Sans variable font.
+
+What to look at: `lib/app/theme/app_theme.dart`,
+`lib/shared/widgets/status_pill.dart`, `tool/generate_brand_assets.py`.

@@ -111,6 +111,14 @@ embedding model) and click the retry button; the stored text is indexed again.
 Documents are de-duplicated by the SHA-256 of their trimmed text. Adding the
 same text again with another title does nothing.
 
+## Wrong numbers or mixed-up columns from documents with tables
+
+Import documents as Markdown (Google Docs: File → Download → Markdown). Its
+tables become one self-contained line per row, and its headings keep
+sections apart. Plain-text exports put every table cell on its own line, so
+the model cannot tell which number belongs to which column. Re-import a
+document after upgrading so it is chunked with the current rules.
+
 ## The assistant talks about missing documents instead of answering
 
 Without relevant passages, the question must reach the model unchanged and the
@@ -156,13 +164,22 @@ They are in `conversations.db` in the app's Application Support directory
 finishes; a question that is still being answered when the app quits is not
 saved.
 
-## Wrong numbers or mixed-up columns from documents with tables
+## Regenerating logos, icons or fonts
 
-Import documents as Markdown (Google Docs: File → Download → Markdown). Its
-tables become one self-contained line per row, and its headings keep
-sections apart. Plain-text exports put every table cell on its own line, so
-the model cannot tell which number belongs to which column. Re-import a
-document after upgrading so it is chunked with the current rules.
+```sh
+python3 -m venv .venv && .venv/bin/pip install pillow fonttools
+curl -L -o /tmp/GoogleSans.ttf \
+  "https://raw.githubusercontent.com/google/fonts/main/ofl/googlesans/GoogleSans%5BGRAD,opsz,wght%5D.ttf"
+.venv/bin/python tool/generate_brand_assets.py --google-sans /tmp/GoogleSans.ttf
+```
+
+Without `--google-sans` only the images and icons are regenerated. macOS may
+cache the old Dock icon; run `flutter clean` and rebuild.
+
+## Text in another script looks different from the rest
+
+The bundled font covers Latin, Greek and Cyrillic. Other scripts (for example
+Chinese, Arabic or Devanagari) are drawn with the system font.
 
 ## "Changed N dependencies" or version solving failures after checkout
 

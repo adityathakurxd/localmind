@@ -9,7 +9,7 @@ lib/
   app/
     app.dart                      MaterialApp.router, theme and router wiring
     router.dart                   Route paths and the routerProvider (go_router)
-    theme/app_theme.dart          Colours and ThemeData
+    theme/app_theme.dart          Brand palette and ThemeData
   core/
     constants/
       app_constants.dart          Layout and app-wide values
@@ -55,7 +55,13 @@ lib/
       knowledge_base_database.dart  SQLite schema, CRUD, vectors, KNN search
       conversation_store.dart     Saved conversations and messages
   shared/
-    widgets/                      App shell, sidebar, page layout, empty state
+    widgets/                      App shell, sidebar, page layout, empty state,
+                                  brand logo, status pill
+assets/
+  brand/                          symbol.png, wordmark.png (generated)
+  fonts/                          LocalMind Sans (Google Sans, OFL) + OFL.txt
+  logo_square.png, logo_with_title.png   brand sources
+tool/generate_brand_assets.py     Regenerates logos, app icons and fonts
 ```
 
 Folders are only created once they contain code. Planned additions:
@@ -354,6 +360,41 @@ others.
   a personal knowledge base; a very large library would move them to an
   isolate.
 - Markdown is re-parsed for each streamed token of the visible answer only.
+
+## Design system
+
+LocalMind is a private knowledge workspace, not a chatbot: the workspace is
+white, blue is reserved for primary actions and the selected navigation item,
+and pastels mark status sparingly.
+
+| Token (`AppColors`) | Value | Use |
+| --- | --- | --- |
+| `primary` | `#02569B` | Filled buttons, selected navigation, links, focus |
+| `lightBlue` | `#CCEEFD` | Selected navigation background, info status, empty-state icons |
+| `green` | `#CDE9CE` | Success: model ready, document indexed, checks passed, on-device badge |
+| `yellow` | `#FFEAA9` | Warning: low memory, general-knowledge answers |
+| `coral` | `#FFD6C9` | Failure: indexing or download errors |
+| `background` | `#FFFFFF` | Workspace |
+| `textPrimary` | `#0B0D12` | Text |
+
+Text on each pastel uses a darker shade of the same hue (`onGreen`,
+`onYellow`, `onCoral`) for at least 4.5:1 contrast. `StatusPill` and
+`ToneIcon` (`shared/widgets/status_pill.dart`) are the only places pastels
+are applied, through `StatusTone` (`info`, `success`, `warning`, `danger`,
+`neutral`).
+
+**Typography.** Google Sans, bundled so the app needs no network. It ships as
+a variable font, and Flutter does not reliably map `FontWeight` to a variable
+`wght` axis, so `tool/generate_brand_assets.py` creates static 400/500/600
+instances, subset to Latin, Greek and Cyrillic (other scripts fall back to the
+system font). Google's trademark notice asks that modified versions not be
+called "Google Sans", so the family is renamed **LocalMind Sans**; the OFL and
+copyright notices stay in the files.
+
+**Logo.** The brain symbol stands on its own (compact sidebar, app icon) and
+with the wordmark (expanded sidebar, onboarding, README). The app icon puts
+the symbol on an opaque white rounded tile on Apple's 1024 px grid; the same
+image produces the Windows `.ico`.
 
 ## State management
 
