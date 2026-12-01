@@ -17,7 +17,11 @@ lib/
     errors/error_messages.dart    Maps engine/download errors to UI messages
     utils/format_bytes.dart
   features/
-    onboarding/                   Welcome screen
+    onboarding/
+      onboarding_controller.dart  Current step, completion
+      device_requirements.dart    Pure function: device report → checks
+      onboarding_screen.dart
+      widgets/                    Welcome, requirements and install steps
     chat/
       chat_controller.dart        Chat state and streaming (Riverpod Notifier)
       chat_screen.dart
@@ -29,6 +33,8 @@ lib/
       model_status_card.dart
   services/
     ai/inference_service.dart     The only code that calls Flutter Edge AI
+    device/device_info_service.dart  Platform, memory and disk readings
+    storage/app_preferences.dart  Onboarding and installed-model flags
   shared/
     widgets/                      App shell, sidebar, page layout, empty state
 ```
@@ -92,6 +98,31 @@ Download failures are typed (`DownloadException` with a sealed
 `DownloadError`); `describeError` turns them into readable messages. The
 engine retries transient network errors itself (up to 10 times) before
 reporting a failure.
+
+## Onboarding and persistence
+
+```
+/onboarding:  Welcome ─▶ Check device ─▶ Install model ─▶ Open LocalMind
+                              │                              │
+                              └──── Set up later ────────────┴─▶ /chat
+```
+
+- `AppPreferences` wraps `SharedPreferencesWithCache`. It is loaded in
+  `main()` and injected by overriding `appPreferencesProvider`, so reads are
+  synchronous everywhere, including the router.
+- The router's `redirect` sends users to `/onboarding` until
+  `onboarding_complete` is set, and away from it afterwards.
+- `DeviceInfoService` reads total memory (`sysctl hw.memsize` on macOS,
+  `/proc/meminfo` on Linux, CIM via PowerShell on Windows) and free disk space
+  of the model directory (`df` on macOS/Linux, `Get-PSDrive` on Windows). A
+  value it cannot read is null and shown as "could not be checked".
+- `evaluateRequirements` is a pure function. Memory only ever warns; an
+  unsupported processor or less free space than the model's size fail.
+  Thresholds live in `AiConfig`.
+- `ModelController` saves the installed model's file name and date after a
+  successful install and clears them on removal. On startup it reconciles the
+  saved status with the engine: files deleted outside the app are reported
+  and the status is reset.
 
 ## State management
 

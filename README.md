@@ -10,17 +10,20 @@ This repository is built progressively as a hands-on workshop. Each milestone
 is a Git tag you can check out and run. See
 [docs/workshop-roadmap.md](docs/workshop-roadmap.md).
 
-## Current status: Milestone 02 – Local AI integration
+## Current status: Milestone 03 – Onboarding and model management
 
-- On-device inference with [Flutter Edge AI](https://pub.dev/packages/flutter_edge_ai)
-  and the LiteRT-LM engine (`flutter_edge_ai_litertlm`)
-- Gemma 4 E2B instruction-tuned model (`gemma-4-E2B-it.litertlm`, 2.59 GB),
-  downloaded on demand, never bundled with the app
-- Model screen: download with progress, cancel, retry, load, unload and remove
-- Basic chat: multi-turn conversation with streamed replies and a stop button
-- Works offline once the model is installed
+- First-run onboarding: welcome, device check, model download, ready
+- Device check reads the platform, installed memory and free disk space and
+  explains the model's needs. Low memory shows a warning but never blocks;
+  only an unsupported processor or too little disk space stop the download
+- Download progress with size, cancel, typed errors and retry
+- The model is loaded automatically after installation
+- Onboarding completion and the installed model are saved locally
+  (`shared_preferences`), so returning users go straight to the app
+- "Set up later" lets users explore the app without the model
 
-Earlier milestones: Flutter desktop shell with Riverpod, go_router and a light
+Earlier milestones: on-device Gemma 4 E2B chat with Flutter Edge AI and
+LiteRT-LM (02); Flutter desktop shell with Riverpod, go_router and a light
 theme (01).
 
 ## Requirements
@@ -46,12 +49,13 @@ Run `flutter doctor` to check your setup.
 ```sh
 git clone https://github.com/adityathakurxd/localmind.git
 cd localmind
-git checkout 02-local-ai-integration   # optional: pin to this milestone
+git checkout 03-onboarding-model-management   # optional: pin to this milestone
 flutter pub get
-flutter run -d macos                   # or: -d windows, -d linux
+flutter run -d macos                           # or: -d windows, -d linux
 ```
 
-In the app, open **Model**, click **Download model**, then chat in **Chat**.
+On first launch, follow the onboarding to check your device and download the
+model, then chat in **Chat**.
 
 ## Development checks
 
@@ -61,11 +65,12 @@ flutter analyze
 flutter test
 ```
 
-On-device inference test (downloads the model if it is missing):
+On-device tests (the inference test downloads the model if it is missing):
 
 ```sh
 flutter test integration_test/inference_test.dart -d macos \
   --dart-define=ALLOW_MODEL_DOWNLOAD=true
+flutter test integration_test/device_check_test.dart -d macos
 ```
 
 ## Documentation

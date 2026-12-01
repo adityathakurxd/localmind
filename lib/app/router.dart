@@ -5,6 +5,7 @@ import '../features/chat/chat_screen.dart';
 import '../features/documents/documents_screen.dart';
 import '../features/model_management/model_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
+import '../services/storage/app_preferences.dart';
 import '../shared/widgets/app_shell.dart';
 
 abstract final class AppRoutes {
@@ -15,8 +16,16 @@ abstract final class AppRoutes {
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
+  final preferences = ref.watch(appPreferencesProvider);
   final router = GoRouter(
-    initialLocation: AppRoutes.onboarding,
+    initialLocation: AppRoutes.chat,
+    redirect: (context, state) {
+      final isOnboarding = state.matchedLocation == AppRoutes.onboarding;
+      final isComplete = preferences.isOnboardingComplete;
+      if (!isComplete && !isOnboarding) return AppRoutes.onboarding;
+      if (isComplete && isOnboarding) return AppRoutes.chat;
+      return null;
+    },
     routes: [
       GoRoute(
         path: AppRoutes.onboarding,

@@ -3,13 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localmind/features/chat/chat_controller.dart';
 import 'package:localmind/features/model_management/model_controller.dart';
+import 'package:localmind/core/constants/ai_config.dart';
 import 'package:localmind/services/ai/inference_service.dart';
+import 'package:localmind/services/storage/app_preferences.dart';
 
 import 'helpers/fake_inference_service.dart';
+import 'helpers/test_app.dart';
 
-ProviderContainer createContainer(FakeInferenceService service) {
+Future<ProviderContainer> createContainer(
+  FakeInferenceService service, {
+  AppPreferences? preferences,
+}) async {
   final container = ProviderContainer(
-    overrides: [inferenceServiceProvider.overrideWithValue(service)],
+    overrides: [
+      inferenceServiceProvider.overrideWithValue(service),
+      appPreferencesProvider.overrideWithValue(
+        preferences ?? await createTestPreferences(),
+      ),
+    ],
   );
   addTearDown(container.dispose);
   return container;
@@ -24,7 +35,7 @@ Future<ModelState> settledModelState(ProviderContainer container) async {
 void main() {
   group('ModelController', () {
     test('reports a missing model', () async {
-      final container = createContainer(FakeInferenceService());
+      final container = await createContainer(FakeInferenceService());
 
       final state = await settledModelState(container);
 
@@ -33,7 +44,7 @@ void main() {
 
     test('installs then loads the model', () async {
       final service = FakeInferenceService();
-      final container = createContainer(service);
+      final container = await createContainer(service);
       await settledModelState(container);
 
       await container.read(modelControllerProvider.notifier).install();
@@ -47,7 +58,7 @@ void main() {
         ..installError = const DownloadException(
           DownloadError.network('offline'),
         );
-      final container = createContainer(service);
+      final container = await createContainer(service);
       final controller = container.read(modelControllerProvider.notifier);
       await settledModelState(container);
 
@@ -64,7 +75,7 @@ void main() {
     test('a load failure keeps the model marked as installed', () async {
       final service = FakeInferenceService(installed: true)
         ..loadError = StateError('GPU unavailable');
-      final container = createContainer(service);
+      final container = await createContainer(service);
       await settledModelState(container);
 
       await container.read(modelControllerProvider.notifier).load();
@@ -75,13 +86,58 @@ void main() {
     });
   });
 
+  group('installation status persistence', () {
+    test('a completed install is saved', () async {
+      final preferences = await createTestPreferences();
+      final container = await createContainer(
+        FakeInferenceService(),
+        preferences: preferences,
+      );
+      await settledModelState(container);
+
+      await container.read(modelControllerProvider.notifier).install();
+
+      expect(preferences.installedModel, AiConfig.chatModelFileName);
+      expect(preferences.installedModelAt, isNotNull);
+    });
+
+    test('removing the model clears the saved status', () async {
+      final preferences = await createTestPreferences();
+      await preferences.setInstalledModel(AiConfig.chatModelFileName);
+      final container = await createContainer(
+        FakeInferenceService(installed: true),
+        preferences: preferences,
+      );
+      await settledModelState(container);
+
+      await container.read(modelControllerProvider.notifier).uninstall();
+
+      expect(preferences.installedModel, isNull);
+    });
+
+    test('missing model files are detected on startup', () async {
+      final preferences = await createTestPreferences();
+      await preferences.setInstalledModel(AiConfig.chatModelFileName);
+      final container = await createContainer(
+        FakeInferenceService(),
+        preferences: preferences,
+      );
+
+      final state = await settledModelState(container);
+
+      expect(state.status, ModelStatus.notInstalled);
+      expect(state.errorMessage, contains('missing'));
+      expect(preferences.installedModel, isNull);
+    });
+  });
+
   group('ChatController', () {
     test('streams the reply into the last message', () async {
       final service = FakeInferenceService(
         installed: true,
         replyTokens: ['Hello', ', ', 'world'],
       );
-      final container = createContainer(service);
+      final container = await createContainer(service);
 
       await container.read(chatControllerProvider.notifier).send('  Hi  ');
 
@@ -94,7 +150,7 @@ void main() {
 
     test('ignores empty messages', () async {
       final service = FakeInferenceService(installed: true);
-      final container = createContainer(service);
+      final container = await createContainer(service);
 
       await container.read(chatControllerProvider.notifier).send('   ');
 
@@ -104,7 +160,7 @@ void main() {
 
     test('new chat closes the session and clears messages', () async {
       final service = FakeInferenceService(installed: true, replyTokens: ['A']);
-      final container = createContainer(service);
+      final container = await createContainer(service);
       final controller = container.read(chatControllerProvider.notifier);
 
       await controller.send('One');

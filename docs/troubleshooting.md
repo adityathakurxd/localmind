@@ -68,6 +68,20 @@ model cannot run there.
 service, which needs `com.apple.security.network.server`. Only remove
 `network.client` when testing offline behaviour.
 
+## Onboarding shows "Could not read the installed memory" or disk space
+
+The device check runs `sysctl`/`df` (macOS, Linux) or PowerShell (Windows).
+If those are unavailable or blocked, the value is reported as unknown and you
+can still continue. Installation only stops when the disk is known to be too
+small.
+
+## Show the onboarding again
+
+Delete the app's preferences: on macOS
+`defaults delete com.adityathakur.localmind` (sandboxed builds keep them under
+`~/Library/Containers/com.adityathakur.localmind/`). The model itself stays
+installed and the onboarding detects it.
+
 ## "Changed N dependencies" or version solving failures after checkout
 
 Different milestones may use different package versions. After switching tags,

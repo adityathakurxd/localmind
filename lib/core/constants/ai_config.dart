@@ -1,3 +1,5 @@
+import 'dart:ffi' show Abi;
+
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 
@@ -18,6 +20,26 @@ abstract final class AiConfig {
   static const maxOutputTokens = 1024;
 
   static const preferredBackend = PreferredBackend.gpu;
+
+  /// CPU architectures LiteRT-LM ships native libraries for on desktop.
+  static const supportedAbis = {
+    Abi.macosArm64,
+    Abi.windowsX64,
+    Abi.linuxX64,
+    Abi.linuxArm64,
+  };
+
+  /// Below this, Gemma 4 E2B usually still runs but competes with other apps
+  /// for memory. Used to warn, never to block.
+  static const recommendedMemoryBytes = 8 * _gibibyte;
+
+  /// Below this, loading the model is likely to fail or be very slow.
+  static const lowMemoryBytes = 6 * _gibibyte;
+
+  /// Free space to keep beyond the model file itself.
+  static const diskHeadroomBytes = 1 * _gibibyte;
+
+  static const _gibibyte = 1024 * 1024 * 1024;
 
   static const systemInstruction =
       'You are LocalMind, a helpful assistant that runs entirely on the '

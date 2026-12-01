@@ -1,8 +1,10 @@
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/constants/ai_config.dart';
 import '../../core/errors/error_messages.dart';
 import '../../services/ai/inference_service.dart';
+import '../../services/storage/app_preferences.dart';
 
 enum ModelStatus {
   checking,
@@ -40,15 +42,27 @@ class ModelController extends Notifier<ModelState> {
 
   InferenceService get _service => ref.read(inferenceServiceProvider);
 
+  AppPreferences get _preferences => ref.read(appPreferencesProvider);
+
   @override
   ModelState build() {
     Future.microtask(refresh);
     return const ModelState(status: ModelStatus.checking);
   }
 
+  /// Reconciles the saved installation status with the files on disk.
   Future<void> refresh() async {
     try {
       final installed = await _service.isModelInstalled();
+      final recorded =
+          _preferences.installedModel == AiConfig.chatModelFileName;
+      String? message;
+      if (installed && !recorded) {
+        await _preferences.setInstalledModel(AiConfig.chatModelFileName);
+      } else if (!installed && recorded) {
+        await _preferences.clearInstalledModel();
+        message = 'The model files are missing. Download the model again.';
+      }
       if (!ref.mounted) return;
       state = ModelState(
         status: _service.isModelLoaded
@@ -58,6 +72,7 @@ class ModelController extends Notifier<ModelState> {
             : ModelStatus.notInstalled,
         isInstalled: installed,
         backend: _service.activeBackend,
+        errorMessage: message,
       );
     } catch (error) {
       _fail(error, isInstalled: false);
@@ -92,6 +107,7 @@ class ModelController extends Notifier<ModelState> {
     } finally {
       _cancelToken = null;
     }
+    await _preferences.setInstalledModel(AiConfig.chatModelFileName);
     await load();
   }
 
@@ -122,6 +138,7 @@ class ModelController extends Notifier<ModelState> {
   Future<void> uninstall() async {
     try {
       await _service.uninstallModel();
+      await _preferences.clearInstalledModel();
       if (!ref.mounted) return;
       state = const ModelState(status: ModelStatus.notInstalled);
     } catch (error) {

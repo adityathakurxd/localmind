@@ -12,7 +12,7 @@ flutter pub get
 | --- | --- | --- | --- |
 | 01 | `01-flutter-setup` | Done | Desktop project, Riverpod, routing, theme, app shell |
 | 02 | `02-local-ai-integration` | Done | Gemma 4 E2B via Flutter Edge AI and LiteRT-LM, streaming chat |
-| 03 | `03-onboarding-model-management` | Planned | Onboarding, device checks, model download with progress |
+| 03 | `03-onboarding-model-management` | Done | Onboarding, device checks, model download with progress |
 | 04 | `04-local-vector-db` | Planned | SQLite vector storage, schema, similarity search |
 | 05 | `05-embeddings` | Planned | Local embedding model, chunking, indexing status |
 | 06 | `06-rag` | Planned | Retrieval-augmented answers with source documents |
@@ -61,5 +61,26 @@ What to look at: `lib/services/ai/inference_service.dart`,
 `integration_test/inference_test.dart`.
 
 ## 03 – Onboarding and model management
+
+Goal: a first-run experience that explains LocalMind, checks the device and
+installs the model.
+
+- Three-step onboarding: welcome, device check, install.
+- `DeviceInfoService` reads platform, memory and free disk space from the OS.
+- `evaluateRequirements` turns that into pass / warning / fail checks. Low
+  memory is a warning with an explanation and a "Download anyway" button, not
+  a block.
+- The install step shows download progress (percent and bytes), cancel,
+  readable errors and retry, then loads the model.
+- `AppPreferences` (`shared_preferences`) persists onboarding completion and
+  the installed model; the router redirects based on it.
+
+Verified on macOS (sandboxed app): the device check reads 16 GB memory and the
+free space of the Application Support volume.
+
+What to look at: `lib/features/onboarding/device_requirements.dart`,
+`lib/services/device/device_info_service.dart`, `lib/app/router.dart`.
+
+## 04 – Local vector database
 
 Planned.
