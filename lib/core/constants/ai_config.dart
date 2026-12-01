@@ -11,13 +11,18 @@ abstract final class AiConfig {
   static final LiteRtLmVariant chatModel = LiteRtLmModels.gemma4E2bIt.generic;
 
   static String get chatModelName => LiteRtLmModels.gemma4E2bIt.displayName;
-  static String get chatModelFileName => chatModel.file.installFilename;
-  static int get chatModelSizeBytes => chatModel.file.sizeBytes;
 
   /// EmbeddingGemma 2 Text 270M: 768-dimensional text embeddings, 165 MB,
   /// tokenizer included. Separate from the chat model.
   static final LiteRtEmbedderVariant embeddingModel =
       LiteRtEmbedders.embeddinggemma2Text270m.generic;
+
+  static String get embeddingModelName =>
+      LiteRtEmbedders.embeddinggemma2Text270m.displayName;
+
+  /// Everything the onboarding downloads.
+  static int get totalDownloadBytes =>
+      chatModel.file.sizeBytes + embeddingModel.model.sizeBytes;
 
   /// Identifies the vector space stored in the knowledge base. The store
   /// refuses to mix vectors from a different embedding model.

@@ -41,12 +41,12 @@ class ChatController extends Notifier<ChatState> {
   @override
   ChatState build() {
     ref.onDispose(_closeSession);
-    ref.listen(modelControllerProvider.select((model) => model.status), (
-      _,
-      status,
-    ) {
-      if (status != ModelStatus.ready) _closeSession();
-    });
+    ref.listen(
+      modelControllerProvider(ModelKind.chat).select((model) => model.status),
+      (_, status) {
+        if (status != ModelStatus.ready) _closeSession();
+      },
+    );
     return const ChatState();
   }
 

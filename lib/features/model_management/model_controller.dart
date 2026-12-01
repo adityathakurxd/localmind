@@ -1,10 +1,13 @@
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/constants/ai_config.dart';
 import '../../core/errors/error_messages.dart';
 import '../../services/ai/inference_service.dart';
+import '../../services/ai/local_model_service.dart';
+import '../../services/embeddings/embedding_service.dart';
 import '../../services/storage/app_preferences.dart';
+
+export '../../services/ai/local_model_service.dart' show ModelKind;
 
 enum ModelStatus {
   checking,
@@ -37,10 +40,22 @@ class ModelState {
       status == ModelStatus.loading;
 }
 
+/// The service behind each [ModelKind].
+final localModelServiceProvider = Provider.family<LocalModelService, ModelKind>(
+  (ref, kind) => switch (kind) {
+    ModelKind.chat => ref.watch(inferenceServiceProvider),
+    ModelKind.embedding => ref.watch(embeddingServiceProvider),
+  },
+);
+
+/// Install, load, unload and remove lifecycle of one on-device model.
 class ModelController extends Notifier<ModelState> {
+  ModelController(this.kind);
+
+  final ModelKind kind;
   CancelToken? _cancelToken;
 
-  InferenceService get _service => ref.read(inferenceServiceProvider);
+  LocalModelService get _service => ref.read(localModelServiceProvider(kind));
 
   AppPreferences get _preferences => ref.read(appPreferencesProvider);
 
@@ -53,19 +68,18 @@ class ModelController extends Notifier<ModelState> {
   /// Reconciles the saved installation status with the files on disk.
   Future<void> refresh() async {
     try {
-      final installed = await _service.isModelInstalled();
-      final recorded =
-          _preferences.installedModel == AiConfig.chatModelFileName;
+      final installed = await _service.isInstalled();
+      final recorded = _preferences.installedModel(kind) == _service.fileName;
       String? message;
       if (installed && !recorded) {
-        await _preferences.setInstalledModel(AiConfig.chatModelFileName);
+        await _preferences.setInstalledModel(kind, _service.fileName);
       } else if (!installed && recorded) {
-        await _preferences.clearInstalledModel();
+        await _preferences.clearInstalledModel(kind);
         message = 'The model files are missing. Download the model again.';
       }
       if (!ref.mounted) return;
       state = ModelState(
-        status: _service.isModelLoaded
+        status: _service.isLoaded
             ? ModelStatus.ready
             : installed
             ? ModelStatus.installed
@@ -81,11 +95,11 @@ class ModelController extends Notifier<ModelState> {
 
   /// Downloads the model and loads it once the download completes.
   Future<void> install() async {
-    if (state.isBusy) return;
+    if (state.status == ModelStatus.downloading) return;
     final cancelToken = _cancelToken = CancelToken();
     state = const ModelState(status: ModelStatus.downloading);
     try {
-      await _service.installModel(
+      await _service.install(
         cancelToken: cancelToken,
         onProgress: (percent) {
           if (!ref.mounted) return;
@@ -107,7 +121,7 @@ class ModelController extends Notifier<ModelState> {
     } finally {
       _cancelToken = null;
     }
-    await _preferences.setInstalledModel(AiConfig.chatModelFileName);
+    await _preferences.setInstalledModel(kind, _service.fileName);
     await load();
   }
 
@@ -117,7 +131,7 @@ class ModelController extends Notifier<ModelState> {
     if (state.status == ModelStatus.loading) return;
     state = const ModelState(status: ModelStatus.loading, isInstalled: true);
     try {
-      await _service.loadModel();
+      await _service.load();
       if (!ref.mounted) return;
       state = ModelState(
         status: ModelStatus.ready,
@@ -130,20 +144,30 @@ class ModelController extends Notifier<ModelState> {
   }
 
   Future<void> unload() async {
-    await _service.unloadModel();
+    await _service.unload();
     if (!ref.mounted) return;
     state = const ModelState(status: ModelStatus.installed, isInstalled: true);
   }
 
   Future<void> uninstall() async {
     try {
-      await _service.uninstallModel();
-      await _preferences.clearInstalledModel();
+      await _service.uninstall();
+      await _preferences.clearInstalledModel(kind);
       if (!ref.mounted) return;
       state = const ModelState(status: ModelStatus.notInstalled);
     } catch (error) {
       _fail(error, isInstalled: true);
     }
+  }
+
+  /// Installs the model if needed, otherwise loads it. Returns whether the
+  /// model ended up ready.
+  Future<bool> ensureReady() async {
+    if (state.status == ModelStatus.checking) await refresh();
+    if (state.status != ModelStatus.ready) {
+      await (state.isInstalled ? load() : install());
+    }
+    return ref.mounted && state.status == ModelStatus.ready;
   }
 
   /// Retries whichever step failed last.
@@ -159,6 +183,7 @@ class ModelController extends Notifier<ModelState> {
   }
 }
 
-final modelControllerProvider = NotifierProvider<ModelController, ModelState>(
-  ModelController.new,
-);
+final modelControllerProvider =
+    NotifierProvider.family<ModelController, ModelState, ModelKind>(
+      ModelController.new,
+    );

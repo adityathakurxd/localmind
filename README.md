@@ -10,21 +10,19 @@ This repository is built progressively as a hands-on workshop. Each milestone
 is a Git tag you can check out and run. See
 [docs/workshop-roadmap.md](docs/workshop-roadmap.md).
 
-## Current status: Milestone 04 – Local vector database
+## Current status: Milestone 05 – Embeddings
 
-- SQLite knowledge base (`package:sqlite3`) with `documents` and `chunks`
-  tables, versioned with `PRAGMA user_version`
-- Vector storage with `flutter_edge_ai_sqlite`: one embedding per chunk in a
-  sqlite-vec `vec0` table, KNN search inside SQLite, cosine similarity scores
-- Insert, retrieve, update status and delete for documents, chunks and
-  vectors, kept consistent across both stores
-- The vector store is bound to the embedding model's profile, so vectors from
-  a different model can never be mixed in
-- Tested with deterministic sample vectors; no embeddings are generated yet
+- Local embedding model: EmbeddingGemma 2 Text 270M (165 MB, 768 dimensions),
+  run by LiteRT-LM's embedding backend, separate from the Gemma chat model
+- Onboarding and the Models page now manage both models
+- Add notes on the Documents page: text is split into overlapping passages,
+  embedded on device and stored in the vector database
+- Markdown tables keep their column names and chunks follow document sections
+- Indexing status per document (pending, indexing with progress, indexed,
+  failed) with retry, and duplicate detection by content hash
 
-Earlier milestones: onboarding with device checks and persisted model status
-(03); on-device Gemma 4 E2B chat with Flutter Edge AI and LiteRT-LM (02);
-Flutter desktop shell with Riverpod, go_router and a light theme (01).
+Earlier milestones: SQLite + sqlite-vec knowledge base (04); onboarding with
+device checks (03); on-device Gemma 4 E2B chat (02); Flutter desktop shell (01).
 
 ## Requirements
 
@@ -39,7 +37,7 @@ Flutter desktop shell with Riverpod, go_router and a light theme (01).
 The LiteRT-LM native library is downloaded automatically during the first
 build (SHA-256 verified), so that build needs an internet connection.
 
-The model needs about 2.6 GB of disk space and runs best with 8 GB of RAM or
+The two models need about 2.8 GB of disk space and runs best with 8 GB of RAM or
 more.
 
 Run `flutter doctor` to check your setup.
@@ -49,13 +47,13 @@ Run `flutter doctor` to check your setup.
 ```sh
 git clone https://github.com/adityathakurxd/localmind.git
 cd localmind
-git checkout 04-local-vector-db   # optional: pin to this milestone
+git checkout 05-embeddings        # optional: pin to this milestone
 flutter pub get
 flutter run -d macos              # or: -d windows, -d linux
 ```
 
 On first launch, follow the onboarding to check your device and download the
-model, then chat in **Chat**.
+models. Add notes in **Documents** and chat in **Chat**.
 
 ## Development checks
 
@@ -68,13 +66,15 @@ flutter test
 `flutter test` builds the sqlite-vec library into `build/native_assets/`, and
 the database tests load it from there.
 
-On-device tests (the inference test downloads the model if it is missing):
+On-device tests (with `ALLOW_MODEL_DOWNLOAD=true` they download missing models):
 
 ```sh
 flutter test integration_test/inference_test.dart -d macos \
   --dart-define=ALLOW_MODEL_DOWNLOAD=true
 flutter test integration_test/device_check_test.dart -d macos
 flutter test integration_test/knowledge_base_test.dart -d macos
+flutter test integration_test/embedding_test.dart -d macos \
+  --dart-define=ALLOW_MODEL_DOWNLOAD=true
 ```
 
 ## Documentation

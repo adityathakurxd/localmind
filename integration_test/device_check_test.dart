@@ -13,7 +13,7 @@ void main() {
     final report = await DeviceInfoService().check();
     final result = evaluateRequirements(
       report,
-      modelSizeBytes: AiConfig.chatModelSizeBytes,
+      modelSizeBytes: AiConfig.totalDownloadBytes,
     );
     for (final check in result.checks) {
       debugPrint('${check.level.name}: ${check.title} – ${check.message}');

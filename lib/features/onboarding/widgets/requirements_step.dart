@@ -40,7 +40,7 @@ class RequirementsStep extends ConsumerWidget {
           AsyncData(:final value) => _Checks(
             result: evaluateRequirements(
               value,
-              modelSizeBytes: AiConfig.chatModelSizeBytes,
+              modelSizeBytes: AiConfig.totalDownloadBytes,
             ),
           ),
           AsyncError() => _CheckFailed(
@@ -77,12 +77,14 @@ class _ModelSummary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            AiConfig.chatModelName,
+            '${AiConfig.chatModelName} + ${AiConfig.embeddingModelName}',
             style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 6),
           Text(
-            '${formatBytes(AiConfig.chatModelSizeBytes)} one-time download '
+            'A language model that answers, and a small embedding model that '
+            'indexes your documents.\n'
+            '${formatBytes(AiConfig.totalDownloadBytes)} one-time download '
             'from Hugging Face · Apache 2.0 licence\n'
             'Recommended: 8 GB of memory · Uses the GPU when available',
             style: muted,
@@ -100,8 +102,10 @@ class _Checks extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isInstalled = ref.watch(
-      modelControllerProvider.select((model) => model.isInstalled),
+    final isInstalled = ModelKind.values.every(
+      (kind) => ref.watch(
+        modelControllerProvider(kind).select((model) => model.isInstalled),
+      ),
     );
     final onboarding = ref.read(onboardingControllerProvider.notifier);
 
@@ -109,7 +113,7 @@ class _Checks extends ConsumerWidget {
         ? 'Continue'
         : result.hasWarnings
         ? 'Download anyway'
-        : 'Download model';
+        : 'Download models';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/ai_config.dart';
 import '../../../core/utils/format_bytes.dart';
 import '../../model_management/model_controller.dart';
 import '../onboarding_controller.dart';
@@ -12,83 +11,68 @@ class InstallStep extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final model = ref.watch(modelControllerProvider);
-    final controller = ref.read(modelControllerProvider.notifier);
+    final states = {
+      for (final kind in ModelKind.values)
+        kind: ref.watch(modelControllerProvider(kind)),
+    };
     final onboarding = ref.read(onboardingControllerProvider.notifier);
     final textTheme = Theme.of(context).textTheme;
     final muted = textTheme.bodyMedium?.copyWith(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
 
-    final (title, body, actions) = switch (model.status) {
-      ModelStatus.downloading => (
-        'Downloading ${AiConfig.chatModelName}',
-        _DownloadProgress(percent: model.downloadProgress),
-        [
-          OutlinedButton(
-            onPressed: controller.cancelDownload,
-            child: const Text('Cancel'),
-          ),
-        ],
-      ),
-      ModelStatus.loading || ModelStatus.checking => (
-        'Preparing the model',
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const LinearProgressIndicator(),
-            const SizedBox(height: 12),
-            Text(
-              'Loading the model into memory. This takes a moment.',
-              style: muted,
-            ),
-          ],
-        ),
-        <Widget>[],
-      ),
-      ModelStatus.ready => (
-        'LocalMind is ready',
-        Text(
-          'The model is installed and running on this computer. From now on '
-          'LocalMind works offline.',
-          style: muted,
-        ),
-        [
-          FilledButton(
-            onPressed: () => finishOnboarding(context, ref),
-            child: const Text('Open LocalMind'),
-          ),
-        ],
-      ),
-      ModelStatus.error => (
-        'Setup did not finish',
-        Text(model.errorMessage ?? 'Something went wrong.', style: muted),
-        [
-          TextButton(
-            onPressed: onboarding.showRequirements,
-            child: const Text('Back'),
-          ),
-          FilledButton(onPressed: controller.retry, child: const Text('Retry')),
-        ],
-      ),
-      ModelStatus.notInstalled || ModelStatus.installed => (
-        'Download paused',
-        Text(
-          'The download was cancelled. You can start it again.',
-          style: muted,
-        ),
-        [
-          TextButton(
-            onPressed: onboarding.showRequirements,
-            child: const Text('Back'),
-          ),
-          FilledButton(
-            onPressed: onboarding.startInstall,
-            child: const Text('Download again'),
-          ),
-        ],
-      ),
-    };
+    final failed = states.values.where((s) => s.status == ModelStatus.error);
+    final allReady = states.values.every((s) => s.status == ModelStatus.ready);
+    final isWorking = states.values.any((s) => s.isBusy);
+
+    final (String title, String message, List<Widget> actions) = allReady
+        ? (
+            'LocalMind is ready',
+            'Both models are installed and running on this computer. From '
+                'now on LocalMind works offline.',
+            [
+              FilledButton(
+                onPressed: () => finishOnboarding(context, ref),
+                child: const Text('Open LocalMind'),
+              ),
+            ],
+          )
+        : failed.isNotEmpty
+        ? (
+            'Setup did not finish',
+            failed.first.errorMessage ?? 'Something went wrong.',
+            [
+              TextButton(
+                onPressed: onboarding.showRequirements,
+                child: const Text('Back'),
+              ),
+              FilledButton(
+                onPressed: onboarding.startInstall,
+                child: const Text('Retry'),
+              ),
+            ],
+          )
+        : isWorking
+        ? (
+            'Setting up the models',
+            'You can keep this window open while the models download. '
+                'Interrupted downloads are retried automatically.',
+            <Widget>[],
+          )
+        : (
+            'Download paused',
+            'The download was cancelled. You can start it again.',
+            [
+              TextButton(
+                onPressed: onboarding.showRequirements,
+                child: const Text('Back'),
+              ),
+              FilledButton(
+                onPressed: onboarding.startInstall,
+                child: const Text('Download again'),
+              ),
+            ],
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,7 +82,10 @@ class InstallStep extends ConsumerWidget {
           style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 20),
-        body,
+        for (final kind in ModelKind.values)
+          _ModelProgressRow(kind: kind, state: states[kind]!),
+        const SizedBox(height: 4),
+        Text(message, style: muted),
         if (actions.isNotEmpty) ...[
           const SizedBox(height: 24),
           Wrap(
@@ -113,36 +100,64 @@ class InstallStep extends ConsumerWidget {
   }
 }
 
-class _DownloadProgress extends StatelessWidget {
-  const _DownloadProgress({required this.percent});
+class _ModelProgressRow extends ConsumerWidget {
+  const _ModelProgressRow({required this.kind, required this.state});
 
-  final int percent;
+  final ModelKind kind;
+  final ModelState state;
 
   @override
-  Widget build(BuildContext context) {
-    final total = AiConfig.chatModelSizeBytes;
-    final downloaded = total * percent ~/ 100;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final service = ref.watch(localModelServiceProvider(kind));
+    final total = service.downloadSizeBytes;
+    final colorScheme = Theme.of(context).colorScheme;
+    final small = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(color: colorScheme.onSurfaceVariant);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        LinearProgressIndicator(value: percent / 100),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Text('$percent%'),
-            const Spacer(),
-            Text('${formatBytes(downloaded)} of ${formatBytes(total)}'),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'You can keep this window open while the model downloads. '
-          'Interrupted downloads are retried automatically.',
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-        ),
-      ],
+    final (String status, double? progress) = switch (state.status) {
+      ModelStatus.downloading => (
+        '${state.downloadProgress}% · '
+            '${formatBytes(total * state.downloadProgress ~/ 100)} of '
+            '${formatBytes(total)}',
+        state.downloadProgress / 100,
+      ),
+      ModelStatus.loading => ('Loading into memory…', null),
+      ModelStatus.checking => ('Checking…', null),
+      ModelStatus.ready => ('Ready', 1.0),
+      ModelStatus.error => ('Failed', 0.0),
+      ModelStatus.installed => ('Installed', 1.0),
+      ModelStatus.notInstalled => ('Waiting · ${formatBytes(total)}', 0.0),
+    };
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  service.displayName,
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ),
+              if (state.status == ModelStatus.downloading)
+                TextButton(
+                  onPressed: ref
+                      .read(modelControllerProvider(kind).notifier)
+                      .cancelDownload,
+                  child: const Text('Cancel'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          LinearProgressIndicator(value: progress),
+          const SizedBox(height: 6),
+          Text(status, style: small),
+        ],
+      ),
     );
   }
 }

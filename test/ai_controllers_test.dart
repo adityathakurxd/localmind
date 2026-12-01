@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localmind/features/chat/chat_controller.dart';
 import 'package:localmind/features/model_management/model_controller.dart';
-import 'package:localmind/core/constants/ai_config.dart';
 import 'package:localmind/services/ai/inference_service.dart';
+import 'package:localmind/services/embeddings/embedding_service.dart';
 import 'package:localmind/services/storage/app_preferences.dart';
 
+import 'helpers/fake_embedding_service.dart';
 import 'helpers/fake_inference_service.dart';
 import 'helpers/test_app.dart';
 
@@ -17,6 +18,7 @@ Future<ProviderContainer> createContainer(
   final container = ProviderContainer(
     overrides: [
       inferenceServiceProvider.overrideWithValue(service),
+      embeddingServiceProvider.overrideWithValue(FakeEmbeddingService()),
       appPreferencesProvider.overrideWithValue(
         preferences ?? await createTestPreferences(),
       ),
@@ -26,10 +28,12 @@ Future<ProviderContainer> createContainer(
   return container;
 }
 
+final chatModel = modelControllerProvider(ModelKind.chat);
+
 Future<ModelState> settledModelState(ProviderContainer container) async {
-  container.read(modelControllerProvider);
+  container.read(chatModel);
   await pumpEventQueue();
-  return container.read(modelControllerProvider);
+  return container.read(chatModel);
 }
 
 void main() {
@@ -47,10 +51,10 @@ void main() {
       final container = await createContainer(service);
       await settledModelState(container);
 
-      await container.read(modelControllerProvider.notifier).install();
+      await container.read(chatModel.notifier).install();
 
       expect(service.installed, isTrue);
-      expect(container.read(modelControllerProvider).status, ModelStatus.ready);
+      expect(container.read(chatModel).status, ModelStatus.ready);
     });
 
     test('a failed download can be retried', () async {
@@ -59,17 +63,17 @@ void main() {
           DownloadError.network('offline'),
         );
       final container = await createContainer(service);
-      final controller = container.read(modelControllerProvider.notifier);
+      final controller = container.read(chatModel.notifier);
       await settledModelState(container);
 
       await controller.install();
-      final failed = container.read(modelControllerProvider);
+      final failed = container.read(chatModel);
       expect(failed.status, ModelStatus.error);
       expect(failed.errorMessage, contains('internet connection'));
 
       service.installError = null;
       await controller.retry();
-      expect(container.read(modelControllerProvider).status, ModelStatus.ready);
+      expect(container.read(chatModel).status, ModelStatus.ready);
     });
 
     test('a load failure keeps the model marked as installed', () async {
@@ -78,9 +82,9 @@ void main() {
       final container = await createContainer(service);
       await settledModelState(container);
 
-      await container.read(modelControllerProvider.notifier).load();
+      await container.read(chatModel.notifier).load();
 
-      final state = container.read(modelControllerProvider);
+      final state = container.read(chatModel);
       expect(state.status, ModelStatus.error);
       expect(state.isInstalled, isTrue);
     });
@@ -95,29 +99,29 @@ void main() {
       );
       await settledModelState(container);
 
-      await container.read(modelControllerProvider.notifier).install();
+      await container.read(chatModel.notifier).install();
 
-      expect(preferences.installedModel, AiConfig.chatModelFileName);
-      expect(preferences.installedModelAt, isNotNull);
+      expect(preferences.installedModel(ModelKind.chat), 'fake-chat.litertlm');
+      expect(preferences.installedModelAt(ModelKind.chat), isNotNull);
     });
 
     test('removing the model clears the saved status', () async {
       final preferences = await createTestPreferences();
-      await preferences.setInstalledModel(AiConfig.chatModelFileName);
+      await preferences.setInstalledModel(ModelKind.chat, 'fake-chat.litertlm');
       final container = await createContainer(
         FakeInferenceService(installed: true),
         preferences: preferences,
       );
       await settledModelState(container);
 
-      await container.read(modelControllerProvider.notifier).uninstall();
+      await container.read(chatModel.notifier).uninstall();
 
-      expect(preferences.installedModel, isNull);
+      expect(preferences.installedModel(ModelKind.chat), isNull);
     });
 
     test('missing model files are detected on startup', () async {
       final preferences = await createTestPreferences();
-      await preferences.setInstalledModel(AiConfig.chatModelFileName);
+      await preferences.setInstalledModel(ModelKind.chat, 'fake-chat.litertlm');
       final container = await createContainer(
         FakeInferenceService(),
         preferences: preferences,
@@ -127,7 +131,7 @@ void main() {
 
       expect(state.status, ModelStatus.notInstalled);
       expect(state.errorMessage, contains('missing'));
-      expect(preferences.installedModel, isNull);
+      expect(preferences.installedModel(ModelKind.chat), isNull);
     });
   });
 

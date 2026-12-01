@@ -16,7 +16,7 @@ class ChatScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final modelStatus = ref.watch(
-      modelControllerProvider.select((model) => model.status),
+      modelControllerProvider(ModelKind.chat).select((model) => model.status),
     );
     final chat = ref.watch(chatControllerProvider);
     final controller = ref.read(chatControllerProvider.notifier);
@@ -78,7 +78,9 @@ class _ModelNotReady extends ConsumerWidget {
           : 'Install the on-device model to start chatting.',
       action: isInstalled
           ? FilledButton(
-              onPressed: ref.read(modelControllerProvider.notifier).load,
+              onPressed: ref
+                  .read(modelControllerProvider(ModelKind.chat).notifier)
+                  .load,
               child: const Text('Load model'),
             )
           : FilledButton(

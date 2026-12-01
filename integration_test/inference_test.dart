@@ -12,11 +12,11 @@ void main() {
     await InferenceService.initialize();
     final service = InferenceService();
 
-    if (!await service.isModelInstalled()) {
+    if (!await service.isInstalled()) {
       const allowDownload = bool.fromEnvironment('ALLOW_MODEL_DOWNLOAD');
       expect(allowDownload, isTrue, reason: 'Install the model first.');
       var lastReported = -1;
-      await service.installModel(
+      await service.install(
         onProgress: (percent) {
           if (percent ~/ 10 != lastReported ~/ 10) {
             lastReported = percent;
@@ -27,7 +27,7 @@ void main() {
     }
 
     final loadWatch = Stopwatch()..start();
-    await service.loadModel();
+    await service.load();
     debugPrint('loaded in ${loadWatch.elapsed} on ${service.activeBackend}');
 
     final chat = await service.openChat();
@@ -45,6 +45,6 @@ void main() {
     expect(followUp.join().toLowerCase(), contains('rome'));
 
     await chat.close();
-    await service.unloadModel();
+    await service.unload();
   }, timeout: const Timeout(Duration(minutes: 60)));
 }

@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localmind/core/constants/app_constants.dart';
+import 'package:localmind/services/ai/local_model_service.dart';
 import 'package:material_ui/material_ui.dart' show Size;
 
+import 'helpers/fake_embedding_service.dart';
 import 'helpers/fake_inference_service.dart';
 import 'helpers/test_app.dart';
 
@@ -17,23 +19,32 @@ void main() {
   ) async {
     final preferences = await createTestPreferences();
     final inference = FakeInferenceService();
-    await pumpApp(tester, preferences: preferences, inference: inference);
+    final embedding = FakeEmbeddingService(installed: false);
+    await pumpApp(
+      tester,
+      preferences: preferences,
+      inference: inference,
+      embedding: embedding,
+    );
 
     await tester.tap(find.text('Get started'));
     await tester.pumpAndSettle();
     expect(find.text('Check your device'), findsOneWidget);
     expect(find.textContaining('16 GB installed'), findsOneWidget);
 
-    await tester.tap(find.text('Download model'));
+    await tester.tap(find.text('Download models'));
     await tester.pumpAndSettle();
     expect(find.text('LocalMind is ready'), findsOneWidget);
     expect(inference.installed, isTrue);
+    expect(embedding.installed, isTrue);
 
     await tester.tap(find.text('Open LocalMind'));
     await tester.pumpAndSettle();
     expect(find.text('Start a conversation'), findsOneWidget);
     expect(preferences.isOnboardingComplete, isTrue);
-    expect(preferences.installedModel, isNotNull);
+    for (final kind in ModelKind.values) {
+      expect(preferences.installedModel(kind), isNotNull);
+    }
   });
 
   testWidgets('set up later enters the app without a model', (tester) async {
@@ -69,9 +80,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No documents yet'), findsOneWidget);
 
-    await tester.tap(find.text('Model'));
+    await tester.tap(find.text('Models'));
     await tester.pumpAndSettle();
-    expect(find.text('Download model'), findsOneWidget);
+    expect(find.text('Download model'), findsNWidgets(2));
 
     await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();

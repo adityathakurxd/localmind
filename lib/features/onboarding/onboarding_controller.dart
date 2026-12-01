@@ -13,14 +13,17 @@ class OnboardingController extends Notifier<OnboardingStep> {
 
   void back() => state = OnboardingStep.welcome;
 
-  /// Moves to the install step and starts whatever the model still needs:
-  /// a download, or only loading an already installed model.
+  /// Moves to the install step and prepares both models in turn: the chat
+  /// model, then the embedding model. Models that are already installed are
+  /// only loaded.
   Future<void> startInstall() async {
     state = OnboardingStep.install;
-    final model = ref.read(modelControllerProvider.notifier);
-    final status = ref.read(modelControllerProvider);
-    if (status.status == ModelStatus.ready) return;
-    await (status.isInstalled ? model.load() : model.install());
+    for (final kind in ModelKind.values) {
+      final ready = await ref
+          .read(modelControllerProvider(kind).notifier)
+          .ensureReady();
+      if (!ready || !ref.mounted) return;
+    }
   }
 
   Future<void> complete() =>

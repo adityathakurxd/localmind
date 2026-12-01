@@ -13,7 +13,8 @@ lib/
   core/
     constants/
       app_constants.dart          Layout and app-wide values
-      ai_config.dart              Model choice, context window, system prompt
+      ai_config.dart              Model choices, context window, thresholds
+      knowledge_base_config.dart  Chunk size, overlap, batch size
     errors/error_messages.dart    Maps engine/download errors to UI messages
     utils/format_bytes.dart
   features/
@@ -26,13 +27,23 @@ lib/
       chat_controller.dart        Chat state and streaming (Riverpod Notifier)
       chat_screen.dart
       widgets/                    Message list, composer
-    documents/                    Document library (placeholder)
+    documents/
+      documents_controller.dart   List, add, retry, delete, indexing progress
+      documents_screen.dart
+      widgets/                    Add-note dialog, document tile
+    knowledge_base/
+      document_normalizer.dart    Markdown tables → self-contained row lines
+      text_chunker.dart           Pure function: text → passages (section-aware)
+      document_indexer.dart       Hash, chunk, embed, store, track status
     model_management/
-      model_controller.dart       Install / load / unload lifecycle
+      model_controller.dart       Install / load / unload lifecycle, per ModelKind
       model_screen.dart
       model_status_card.dart
   services/
-    ai/inference_service.dart     The only code that calls Flutter Edge AI
+    ai/
+      local_model_service.dart    ModelKind and the shared model interface
+      inference_service.dart      Gemma: chat sessions and streaming
+    embeddings/embedding_service.dart  EmbeddingGemma: document and query vectors
     device/device_info_service.dart  Platform, memory and disk readings
     storage/app_preferences.dart  Onboarding and installed-model flags
     database/
@@ -46,8 +57,6 @@ Folders are only created once they contain code. Planned additions:
 
 | Folder | Purpose | Milestone |
 | --- | --- | --- |
-| `features/knowledge_base/` | Indexing and retrieval logic | 05–06 |
-| `services/embeddings/` | Local embedding model | 05 |
 
 ## Layers
 
@@ -181,6 +190,54 @@ Each vector is stored under the chunk id with metadata
   profile fails instead of silently mixing vector spaces.
 - `sqlite3` calls are synchronous. They are fast for a personal knowledge base;
   a very large library would move the database to a background isolate.
+
+## Embeddings and indexing
+
+### Embedding model evaluation
+
+| Model | Format | Size | Notes |
+| --- | --- | --- | --- |
+| **EmbeddingGemma 2 Text 270M** | `.litertlm` | 165 MB | **Chosen.** Ungated, Apache 2.0, tokenizer inside the bundle, 768 dimensions, 1024-token input. Runs on LiteRT-LM, which the app already ships. |
+| EmbeddingGemma 300M (v1) | `.tflite` + SentencePiece | 184 MB | Gated on Hugging Face (needs a token); 256-token input; needs `flutter_edge_ai_embeddings` for the tokenizer. |
+| Gecko 110M | `.tflite` + tokenizer | ~110 MB | Smaller and English-only; lower retrieval quality. |
+| MiniLM-class ONNX | `.onnx` | ~90 MB | Would add the ONNX Runtime engine as a second native dependency. |
+
+### Two models, one lifecycle
+
+`InferenceService` (Gemma) and `EmbeddingService` (EmbeddingGemma) both
+implement `LocalModelService`. `ModelController` is a Riverpod family keyed by
+`ModelKind`, so each model has its own install / load / remove state while
+sharing one implementation. The engine keeps a separate "active" identity for
+the chat model and the embedder, so the two never interfere.
+
+### Indexing pipeline
+
+```
+text ─▶ trim ─▶ SHA-256 ─┬─ indexed duplicate ─▶ return it, add nothing
+                         ├─ failed duplicate  ─▶ index it again
+                         └─ new ─▶ insert (pending, text stored)
+                                    ─▶ indexing ─▶ chunkText ─▶ embed in batches of 8
+                                    ─▶ saveChunks (vectors + rows) ─▶ indexed
+                                       any error ─▶ failed + message
+```
+
+- **Normalising** (`normalizeDocument`): Markdown tables become one line per
+  row that repeats the table's caption and column names, e.g.
+  `Historical growth, March 2026: Subscribers 12,200; Monthly Views 96,000.`
+  A passage that contains a value always says what the value measures.
+- **Chunking** (`chunkText`): every line stays a line. Markdown headings
+  start a new chunk, and a section that needs several chunks repeats its
+  heading in each, so passages never mix sections and always carry their
+  context. Long lines split at sentences, then words; chunks are packed up to
+  800 characters with up to 120 characters of overlap. 800 characters stay
+  under EmbeddingGemma's 1024-token limit even for scripts where one
+  character is about one token.
+- **Task prefixes**: passages are embedded with `TaskType.retrievalDocument`,
+  questions with `TaskType.retrievalQuery`, as EmbeddingGemma expects for
+  search.
+- **Status and retry**: schema v2 keeps each document's text, so a failed
+  document can be retried without the original file. Progress is reported per
+  batch to `indexingProgressProvider`.
 
 ## State management
 

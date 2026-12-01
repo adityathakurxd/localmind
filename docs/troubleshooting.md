@@ -95,6 +95,30 @@ The vector file is bound to one embedding model. If the embedding model in
 `knowledge_base` folder in the app's Application Support directory and
 re-import your documents.
 
+## "The embedding model is not ready"
+
+Adding a note needs EmbeddingGemma. Install or load it on the **Models** page
+(or finish onboarding). Adding a note also loads it automatically when it is
+installed.
+
+## A document shows "Indexing failed"
+
+The error is shown under the title. Fix the cause (for example, install the
+embedding model) and click the retry button; the stored text is indexed again.
+
+## "is already in your knowledge base"
+
+Documents are de-duplicated by the SHA-256 of their trimmed text. Adding the
+same text again with another title does nothing.
+
+## Wrong numbers or mixed-up columns from documents with tables
+
+Import documents as Markdown (Google Docs: File → Download → Markdown). Its
+tables become one self-contained line per row, and its headings keep
+sections apart. Plain-text exports put every table cell on its own line, so
+the model cannot tell which number belongs to which column. Re-import a
+document after upgrading so it is chunked with the current rules.
+
 ## "Changed N dependencies" or version solving failures after checkout
 
 Different milestones may use different package versions. After switching tags,

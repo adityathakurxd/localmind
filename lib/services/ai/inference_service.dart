@@ -3,27 +3,39 @@ import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/ai_config.dart';
+import 'local_model_service.dart';
 
-/// Thin wrapper around the Flutter Edge AI API for the Gemma chat model.
-///
-/// Keeping every `FlutterEdgeAi` call in one class makes the rest of the app
-/// independent of the inference engine and easy to test with a fake.
-class InferenceService {
+/// Gemma, the conversational model. The only class that runs text generation.
+class InferenceService implements LocalModelService {
   InferenceModel? _model;
 
-  /// Registers the LiteRT-LM engine. Call once before anything else.
-  static Future<void> initialize() =>
-      FlutterEdgeAi.initialize(inferenceEngines: const [LiteRtLmEngine()]);
+  /// Registers the LiteRT-LM engine for both chat and embeddings. Call once
+  /// before anything else.
+  static Future<void> initialize() => FlutterEdgeAi.initialize(
+    inferenceEngines: const [LiteRtLmEngine()],
+    embeddingBackends: const [LiteRtEmbeddingBackend()],
+  );
 
-  bool get isModelLoaded => _model != null && !_model!.isClosed;
+  @override
+  String get displayName => AiConfig.chatModelName;
 
+  @override
+  String get fileName => AiConfig.chatModel.file.installFilename;
+
+  @override
+  int get downloadSizeBytes => AiConfig.chatModel.file.sizeBytes;
+
+  @override
+  bool get isLoaded => _model != null && !_model!.isClosed;
+
+  @override
   PreferredBackend? get activeBackend => _model?.activeBackend;
 
-  Future<bool> isModelInstalled() =>
-      FlutterEdgeAi.isModelInstalled(AiConfig.chatModelFileName);
+  @override
+  Future<bool> isInstalled() => FlutterEdgeAi.isModelInstalled(fileName);
 
-  /// Downloads the model, verifies its checksum and makes it the active model.
-  Future<void> installModel({
+  @override
+  Future<void> install({
     required void Function(int percent) onProgress,
     CancelToken? cancelToken,
   }) async {
@@ -33,11 +45,11 @@ class InferenceService {
     await builder.install();
   }
 
-  /// Loads the installed model into memory. Safe to call more than once.
-  Future<void> loadModel() => _activeModel();
+  @override
+  Future<void> load() => _activeModel();
 
   Future<InferenceModel> _activeModel() async {
-    if (isModelLoaded) return _model!;
+    if (isLoaded) return _model!;
     return _model = await FlutterEdgeAi.getActiveModel(
       defaults: AiConfig.chatModel.runtimeDefaults,
       maxTokens: AiConfig.contextWindowTokens,
@@ -56,15 +68,17 @@ class InferenceService {
     return _EdgeAiChatSession(chat);
   }
 
-  Future<void> unloadModel() async {
+  @override
+  Future<void> unload() async {
     final model = _model;
     _model = null;
     await model?.close();
   }
 
-  Future<void> uninstallModel() async {
+  @override
+  Future<void> uninstall() async {
     _model = null;
-    await FlutterEdgeAi.uninstallModel(AiConfig.chatModelFileName);
+    await FlutterEdgeAi.uninstallModel(fileName);
   }
 }
 
@@ -100,6 +114,6 @@ class _EdgeAiChatSession implements ChatSession {
 
 final inferenceServiceProvider = Provider<InferenceService>((ref) {
   final service = InferenceService();
-  ref.onDispose(service.unloadModel);
+  ref.onDispose(service.unload);
   return service;
 });

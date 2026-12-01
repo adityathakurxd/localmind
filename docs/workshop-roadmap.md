@@ -14,7 +14,7 @@ flutter pub get
 | 02 | `02-local-ai-integration` | Done | Gemma 4 E2B via Flutter Edge AI and LiteRT-LM, streaming chat |
 | 03 | `03-onboarding-model-management` | Done | Onboarding, device checks, model download with progress |
 | 04 | `04-local-vector-db` | Done | SQLite vector storage, schema, similarity search |
-| 05 | `05-embeddings` | Planned | Local embedding model, chunking, indexing status |
+| 05 | `05-embeddings` | Done | Local embedding model, chunking, indexing status |
 | 06 | `06-rag` | Planned | Retrieval-augmented answers with source documents |
 | 07 | `07-final-app` | Planned | Document import, persistence, settings, polish |
 
@@ -103,5 +103,29 @@ What to look at: `lib/services/database/knowledge_base_database.dart`,
 `test/knowledge_base_database_test.dart`.
 
 ## 05 – Embeddings
+
+Goal: turn text into vectors on device and fill the knowledge base.
+
+- Evaluated local embedding models (see
+  [architecture](architecture.md#embedding-model-evaluation)) and chose
+  EmbeddingGemma 2 Text 270M through LiteRT-LM's embedding backend.
+- `EmbeddingService` is separate from the Gemma `InferenceService`; both share
+  the `LocalModelService` interface and a per-model `ModelController`.
+- `chunkText` splits documents into overlapping passages.
+- `DocumentIndexer` hashes, de-duplicates, chunks, embeds in batches, stores
+  vectors and tracks status; failures are recorded and can be retried.
+- Documents page: add notes, see progress and status, retry, delete.
+- Schema v2 stores the document text (a migration example).
+- Markdown tables become one self-contained line per row (caption and column names repeated), and chunks follow document sections, so a value never loses what it measures.
+
+Verified on an M1 Pro: a query about boiling noodles scores 0.77 against a
+pasta passage and 0.55 against a Flutter passage; 20 paragraphs index into 4
+passages in 0.7 s; the knowledge base returns the right document first.
+
+What to look at: `lib/features/knowledge_base/`,
+`lib/services/embeddings/embedding_service.dart`,
+`test/document_indexer_test.dart`.
+
+## 06 – Retrieval-augmented generation
 
 Planned.

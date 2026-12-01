@@ -23,7 +23,12 @@ class KnowledgeBaseDatabase {
   KnowledgeBaseDatabase._(this._db, this._vectors);
 
   static const _documentIdField = 'document_id';
-  static const _schemaVersion = 1;
+  static const _schemaVersion = 2;
+
+  /// Every column except `content`, which can be large.
+  static const _documentColumns =
+      'id, title, source_path, content_hash, size_bytes, status, '
+      'chunk_count, error_message, created_at, updated_at';
 
   final Database _db;
   final RagIndex _vectors;
@@ -62,31 +67,39 @@ class KnowledgeBaseDatabase {
     return KnowledgeBaseDatabase._(db, vectors);
   }
 
+  /// Brings the schema up to [_schemaVersion], one version at a time.
   static void _migrate(Database db) {
-    if (db.userVersion >= _schemaVersion) return;
-    db.execute('''
-      CREATE TABLE IF NOT EXISTS documents (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        title TEXT NOT NULL,
-        source_path TEXT,
-        content_hash TEXT NOT NULL UNIQUE,
-        size_bytes INTEGER NOT NULL,
-        status TEXT NOT NULL,
-        chunk_count INTEGER NOT NULL DEFAULT 0,
-        error_message TEXT,
-        created_at INTEGER NOT NULL,
-        updated_at INTEGER NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS chunks (
-        id TEXT PRIMARY KEY,
-        document_id INTEGER NOT NULL
-          REFERENCES documents(id) ON DELETE CASCADE,
-        chunk_index INTEGER NOT NULL,
-        content TEXT NOT NULL
-      );
-      CREATE INDEX IF NOT EXISTS chunks_by_document ON chunks(document_id);
-    ''');
-    db.userVersion = _schemaVersion;
+    if (db.userVersion < 1) {
+      db.execute('''
+        CREATE TABLE documents (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL,
+          source_path TEXT,
+          content_hash TEXT NOT NULL UNIQUE,
+          size_bytes INTEGER NOT NULL,
+          status TEXT NOT NULL,
+          chunk_count INTEGER NOT NULL DEFAULT 0,
+          error_message TEXT,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        );
+        CREATE TABLE chunks (
+          id TEXT PRIMARY KEY,
+          document_id INTEGER NOT NULL
+            REFERENCES documents(id) ON DELETE CASCADE,
+          chunk_index INTEGER NOT NULL,
+          content TEXT NOT NULL
+        );
+        CREATE INDEX chunks_by_document ON chunks(document_id);
+      ''');
+      db.userVersion = 1;
+    }
+    if (db.userVersion < 2) {
+      // The original text, so a failed document can be indexed again.
+      db.execute('ALTER TABLE documents ADD COLUMN content TEXT');
+      db.userVersion = 2;
+    }
+    assert(db.userVersion == _schemaVersion);
   }
 
   // Documents
@@ -96,17 +109,20 @@ class KnowledgeBaseDatabase {
     required String contentHash,
     required int sizeBytes,
     String? sourcePath,
+    String? content,
   }) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     _db.execute(
       'INSERT INTO documents (title, source_path, content_hash, size_bytes, '
-      'status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'status, content, created_at, updated_at) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       [
         title,
         sourcePath,
         contentHash,
         sizeBytes,
         IndexingStatus.pending.name,
+        content,
         now,
         now,
       ],
@@ -115,19 +131,31 @@ class KnowledgeBaseDatabase {
   }
 
   Future<KnowledgeDocument?> getDocument(int id) async {
-    final rows = _db.select('SELECT * FROM documents WHERE id = ?', [id]);
+    final rows = _db.select(
+      'SELECT $_documentColumns FROM documents WHERE id = ?',
+      [id],
+    );
     return rows.isEmpty ? null : _documentFromRow(rows.first);
   }
 
+  /// The full text stored with the document, if any.
+  Future<String?> getDocumentContent(int id) async {
+    final rows = _db.select('SELECT content FROM documents WHERE id = ?', [id]);
+    return rows.isEmpty ? null : rows.first['content'] as String?;
+  }
+
   Future<KnowledgeDocument?> findDocumentByHash(String contentHash) async {
-    final rows = _db.select('SELECT * FROM documents WHERE content_hash = ?', [
-      contentHash,
-    ]);
+    final rows = _db.select(
+      'SELECT $_documentColumns FROM documents WHERE content_hash = ?',
+      [contentHash],
+    );
     return rows.isEmpty ? null : _documentFromRow(rows.first);
   }
 
   Future<List<KnowledgeDocument>> listDocuments() async {
-    final rows = _db.select('SELECT * FROM documents ORDER BY created_at DESC');
+    final rows = _db.select(
+      'SELECT $_documentColumns FROM documents ORDER BY created_at DESC',
+    );
     return rows.map(_documentFromRow).toList();
   }
 

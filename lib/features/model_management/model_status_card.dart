@@ -2,16 +2,23 @@ import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/constants/ai_config.dart';
 import '../../core/utils/format_bytes.dart';
 import 'model_controller.dart';
 
 class ModelStatusCard extends ConsumerWidget {
-  const ModelStatusCard({super.key});
+  const ModelStatusCard({
+    required this.kind,
+    required this.description,
+    super.key,
+  });
+
+  final ModelKind kind;
+  final String description;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final model = ref.watch(modelControllerProvider);
+    final model = ref.watch(modelControllerProvider(kind));
+    final service = ref.watch(localModelServiceProvider(kind));
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
 
@@ -23,11 +30,14 @@ class ModelStatusCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.memory, color: colorScheme.primary),
+                Icon(
+                  kind == ModelKind.chat ? Icons.memory : Icons.hub_outlined,
+                  color: colorScheme.primary,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    AiConfig.chatModelName,
+                    service.displayName,
                     style: textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),
@@ -38,8 +48,7 @@ class ModelStatusCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Instruction-tuned · LiteRT-LM · '
-              '${formatBytes(AiConfig.chatModelSizeBytes)} download',
+              '$description · ${formatBytes(service.downloadSizeBytes)}',
               style: textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -67,7 +76,7 @@ class ModelStatusCard extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: 20),
-            _Actions(state: model),
+            _Actions(kind: kind, state: model),
           ],
         ),
       ),
@@ -100,13 +109,14 @@ class _StatusChip extends StatelessWidget {
 }
 
 class _Actions extends ConsumerWidget {
-  const _Actions({required this.state});
+  const _Actions({required this.kind, required this.state});
 
+  final ModelKind kind;
   final ModelState state;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(modelControllerProvider.notifier);
+    final controller = ref.read(modelControllerProvider(kind).notifier);
 
     final buttons = switch (state.status) {
       ModelStatus.checking || ModelStatus.loading => <Widget>[],

@@ -3,29 +3,22 @@ import 'dart:async';
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:localmind/services/ai/inference_service.dart';
 
-class FakeInferenceService implements InferenceService {
-  FakeInferenceService({this.installed = false, this.replyTokens = const []});
-
-  bool installed;
+/// Shared behaviour of the fake model services: install, load and remove.
+mixin FakeModelLifecycle {
+  bool installed = false;
   bool loaded = false;
-  List<String> replyTokens;
   Object? installError;
   Object? loadError;
-  final sentMessages = <String>[];
-  final openedInstructions = <String?>[];
-  int closedSessions = 0;
 
-  @override
-  bool get isModelLoaded => loaded;
+  bool get isLoaded => loaded;
 
-  @override
   PreferredBackend? get activeBackend => loaded ? PreferredBackend.cpu : null;
 
-  @override
-  Future<bool> isModelInstalled() async => installed;
+  int get downloadSizeBytes => 1000;
 
-  @override
-  Future<void> installModel({
+  Future<bool> isInstalled() async => installed;
+
+  Future<void> install({
     required void Function(int percent) onProgress,
     CancelToken? cancelToken,
   }) async {
@@ -38,25 +31,39 @@ class FakeInferenceService implements InferenceService {
     installed = true;
   }
 
-  @override
-  Future<void> loadModel() async {
+  Future<void> load() async {
     if (loadError != null) throw loadError!;
     loaded = true;
   }
+
+  Future<void> unload() async => loaded = false;
+
+  Future<void> uninstall() async {
+    loaded = false;
+    installed = false;
+  }
+}
+
+class FakeInferenceService with FakeModelLifecycle implements InferenceService {
+  FakeInferenceService({bool installed = false, this.replyTokens = const []}) {
+    this.installed = installed;
+  }
+
+  List<String> replyTokens;
+  final sentMessages = <String>[];
+  final openedInstructions = <String?>[];
+  int closedSessions = 0;
+
+  @override
+  String get displayName => 'Fake chat model';
+
+  @override
+  String get fileName => 'fake-chat.litertlm';
 
   @override
   Future<ChatSession> openChat({String? systemInstruction}) async {
     openedInstructions.add(systemInstruction);
     return _FakeChatSession(this);
-  }
-
-  @override
-  Future<void> unloadModel() async => loaded = false;
-
-  @override
-  Future<void> uninstallModel() async {
-    loaded = false;
-    installed = false;
   }
 }
 
