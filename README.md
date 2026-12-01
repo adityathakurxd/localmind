@@ -10,19 +10,22 @@ This repository is built progressively as a hands-on workshop. Each milestone
 is a Git tag you can check out and run. See
 [docs/workshop-roadmap.md](docs/workshop-roadmap.md).
 
-## Current status: Milestone 05 – Embeddings
+## Current status: Milestone 06 – Retrieval-augmented generation
 
-- Local embedding model: EmbeddingGemma 2 Text 270M (165 MB, 768 dimensions),
-  run by LiteRT-LM's embedding backend, separate from the Gemma chat model
-- Onboarding and the Models page now manage both models
-- Add notes on the Documents page: text is split into overlapping passages,
-  embedded on device and stored in the vector database
-- Markdown tables keep their column names and chunks follow document sections
-- Indexing status per document (pending, indexing with progress, indexed,
-  failed) with retry, and duplicate detection by content hash
+- Questions in **Chat** are embedded, the most relevant passages are retrieved
+  from the knowledge base, and Gemma answers from them with numbered citations
+- Sources are shown under each answer; click one to read the passage
+- Every answer says where it came from: your documents (with a reminder that
+  the model can still make mistakes), or general knowledge when nothing
+  relevant was found, the knowledge base is empty, or search is unavailable
+- Numbers are computed exactly in Dart ("Verified calculations") and Markdown tables keep their column names, so answers about figures are reliable
+- Without relevant documents LocalMind still works as a general chat assistant
+- When retrieved context fills the model's window, the chat restarts the
+  model's memory once and tells you
 
-Earlier milestones: SQLite + sqlite-vec knowledge base (04); onboarding with
-device checks (03); on-device Gemma 4 E2B chat (02); Flutter desktop shell (01).
+Earlier milestones: local embeddings and indexing (05); SQLite + sqlite-vec
+knowledge base (04); onboarding (03); on-device Gemma chat (02); desktop
+shell (01).
 
 ## Requirements
 
@@ -47,7 +50,7 @@ Run `flutter doctor` to check your setup.
 ```sh
 git clone https://github.com/adityathakurxd/localmind.git
 cd localmind
-git checkout 05-embeddings        # optional: pin to this milestone
+git checkout 06-rag               # optional: pin to this milestone
 flutter pub get
 flutter run -d macos              # or: -d windows, -d linux
 ```
@@ -75,6 +78,8 @@ flutter test integration_test/device_check_test.dart -d macos
 flutter test integration_test/knowledge_base_test.dart -d macos
 flutter test integration_test/embedding_test.dart -d macos \
   --dart-define=ALLOW_MODEL_DOWNLOAD=true
+flutter test integration_test/rag_test.dart -d macos
+flutter test integration_test/answer_accuracy_test.dart -d macos
 ```
 
 ## Documentation

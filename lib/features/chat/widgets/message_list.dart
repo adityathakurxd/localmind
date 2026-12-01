@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../chat_controller.dart';
+import 'answer_grounding.dart';
 
 class MessageList extends StatelessWidget {
   const MessageList({
@@ -63,16 +64,26 @@ class MessageBubble extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppTheme.radius * 1.4),
             border: Border.all(color: AppColors.border),
           ),
-          child: isPending
-              ? const SizedBox(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (isPending)
+                const SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : SelectableText(
+              else
+                SelectableText(
                   message.text,
                   style: TextStyle(color: foreground, height: 1.45),
                 ),
+              if (!message.isUser && !message.isError) ...[
+                const SizedBox(height: 10),
+                AnswerGrounding(message: message),
+              ],
+            ],
+          ),
         ),
       ),
     );

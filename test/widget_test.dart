@@ -40,7 +40,7 @@ void main() {
 
     await tester.tap(find.text('Open LocalMind'));
     await tester.pumpAndSettle();
-    expect(find.text('Start a conversation'), findsOneWidget);
+    expect(find.text('How can I help?'), findsOneWidget);
     expect(preferences.isOnboardingComplete, isTrue);
     for (final kind in ModelKind.values) {
       expect(preferences.installedModel(kind), isNotNull);

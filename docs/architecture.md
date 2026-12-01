@@ -24,9 +24,9 @@ lib/
       onboarding_screen.dart
       widgets/                    Welcome, requirements and install steps
     chat/
-      chat_controller.dart        Chat state and streaming (Riverpod Notifier)
+      chat_controller.dart        Retrieve, prompt, stream; sources per reply
       chat_screen.dart
-      widgets/                    Message list, composer
+      widgets/                    Message list, composer, answer grounding
     documents/
       documents_controller.dart   List, add, retry, delete, indexing progress
       documents_screen.dart
@@ -34,7 +34,10 @@ lib/
     knowledge_base/
       document_normalizer.dart    Markdown tables → self-contained row lines
       text_chunker.dart           Pure function: text → passages (section-aware)
+      numeric_facts.dart          Exact arithmetic for numeric questions
       document_indexer.dart       Hash, chunk, embed, store, track status
+      knowledge_retriever.dart    Question → relevant passages + outcome
+      rag_prompt.dart             System instruction and prompt with excerpts
     model_management/
       model_controller.dart       Install / load / unload lifecycle, per ModelKind
       model_screen.dart
@@ -238,6 +241,71 @@ text ─▶ trim ─▶ SHA-256 ─┬─ indexed duplicate ─▶ return it, ad
 - **Status and retry**: schema v2 keeps each document's text, so a failed
   document can be retried without the original file. Progress is reported per
   batch to `indexingProgressProvider`.
+
+## Retrieval-augmented generation
+
+```
+question
+  │
+  ├─▶ KnowledgeRetriever
+  │     vectorCount == 0 ──────────────▶ emptyKnowledgeBase
+  │     EmbeddingGemma (retrievalQuery) ─▶ sqlite-vec KNN, top 4, similarity ≥ 0.68
+  │        hits ─▶ grounded   none ─▶ noMatches   error ─▶ unavailable
+  │
+  ├─▶ buildRagPrompt(question, retrieval)
+  │     grounded:  "[1] From "Title": passage …
+  │                 Verified calculations: … (exact, from numeric_facts)
+  │                 Question: …"
+  │     otherwise: the user's message, unchanged
+  │
+  └─▶ Gemma chat session (ragSystemInstruction) ─▶ streamed reply
+        reply.retrieval ─▶ source chips + grounding note in the UI
+```
+
+- **Threshold.** Measured with EmbeddingGemma 2: questions score 0.79–0.86
+  against the passage that answers them and 0.50–0.64 against unrelated text.
+  `minSimilarity = 0.68` sits in the gap; `retrievalTopK = 4` keeps the prompt
+  around 3,200 characters of context.
+- **General assistant first.** `ragSystemInstruction` makes LocalMind a
+  normal, helpful assistant; only messages that carry excerpts are answered
+  from them, with [n] citations. Without relevant passages the question is
+  sent unchanged: telling a small model that documents are missing makes it
+  reply "I have not received any documents" instead of helping.
+- **Exact arithmetic.** Gemma 4 E2B sets up calculations correctly but gets
+  digits wrong (it gave 35.30% for 46,000 ÷ 132,000). `verifiedCalculations`
+  reads labelled values from the retrieved table rows, recognises the
+  question (change between two rows, largest step, highest/lowest), computes
+  the answer in Dart and adds it to the prompt as "Verified calculations",
+  which the model is told to copy. Questions without such data get none.
+- **Answer rules** in `ragSystemInstruction`: keep metrics apart, do not mix
+  monthly figures and totals, keep chronology, give calculated results, state
+  only what the excerpts support, never invent values, plain-text maths (no
+  LaTeX), answer first then figures, calculation and citations.
+- **Honest labelling.** The UI never presents a general-knowledge answer as
+  grounded: each reply carries its `RetrievalOutcome`, shown as a note under
+  the answer. Grounded answers also remind the user that the model can make
+  mistakes.
+- **Context window.** The model keeps the conversation, including earlier
+  excerpts. When a new turn no longer fits (`ContextLimitException`), the
+  controller closes the session, opens a fresh one, re-asks the question and
+  marks the reply with `historyWasReset`.
+
+### Answer-accuracy evaluation
+
+`test/fixtures/` holds a fictional document (Project Northstar, a YouTube
+channel's growth strategy with tables) and 10 questions. Each layer is
+tested on its own:
+
+| Layer | Test | Runs on |
+| --- | --- | --- |
+| Table conversion, chunking, exact calculations | `test/answer_accuracy_test.dart` | host, deterministic |
+| Retrieval: expected passage in the top 4 | `integration_test/answer_accuracy_test.dart` | device, EmbeddingGemma |
+| Answers: required facts, no contradicting percentages, no LaTeX | same file | device, Gemma |
+
+Before these changes, a Google Docs text export flattened the growth table
+into one run-on line and Gemma confused 96,000 monthly views with
+subscribers, named March instead of April, and misread why publishing
+frequency was not increased. After: 10/10 answers correct in repeated runs.
 
 ## State management
 

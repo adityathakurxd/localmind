@@ -23,7 +23,7 @@ class ChatScreen extends ConsumerWidget {
 
     return PageScaffold(
       title: 'Chat',
-      subtitle: 'Ask questions about your knowledge base.',
+      subtitle: 'Ask anything. Answers use your documents when they help.',
       actions: [
         if (chat.messages.isNotEmpty)
           OutlinedButton.icon(
@@ -39,10 +39,11 @@ class ChatScreen extends ConsumerWidget {
                   child: chat.messages.isEmpty
                       ? const EmptyState(
                           icon: Icons.chat_bubble_outline,
-                          title: 'Start a conversation',
+                          title: 'How can I help?',
                           message:
-                              'Everything is generated on this computer. '
-                              'Nothing you type leaves your device.',
+                              'Ask anything. Answers use your documents when '
+                              'they are relevant, with sources. Everything runs '
+                              'on this computer.',
                         )
                       : MessageList(
                           messages: chat.messages,

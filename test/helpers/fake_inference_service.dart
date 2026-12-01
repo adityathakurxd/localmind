@@ -50,6 +50,9 @@ class FakeInferenceService with FakeModelLifecycle implements InferenceService {
   }
 
   List<String> replyTokens;
+
+  /// Number of upcoming sends that fail as if the context window were full.
+  int contextLimitFailures = 0;
   final sentMessages = <String>[];
   final openedInstructions = <String?>[];
   int closedSessions = 0;
@@ -75,6 +78,10 @@ class _FakeChatSession implements ChatSession {
   @override
   Stream<String> send(String message) async* {
     _service.sentMessages.add(message);
+    if (_service.contextLimitFailures > 0) {
+      _service.contextLimitFailures--;
+      throw const ContextLimitException('Context window is full');
+    }
     for (final token in _service.replyTokens) {
       await Future<void>.delayed(Duration.zero);
       yield token;

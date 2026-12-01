@@ -15,7 +15,7 @@ flutter pub get
 | 03 | `03-onboarding-model-management` | Done | Onboarding, device checks, model download with progress |
 | 04 | `04-local-vector-db` | Done | SQLite vector storage, schema, similarity search |
 | 05 | `05-embeddings` | Done | Local embedding model, chunking, indexing status |
-| 06 | `06-rag` | Planned | Retrieval-augmented answers with source documents |
+| 06 | `06-rag` | Done | Retrieval-augmented answers with source documents |
 | 07 | `07-final-app` | Planned | Document import, persistence, settings, polish |
 
 ## 01 – Flutter setup
@@ -127,5 +127,30 @@ What to look at: `lib/features/knowledge_base/`,
 `test/document_indexer_test.dart`.
 
 ## 06 – Retrieval-augmented generation
+
+Goal: answer questions from the user's documents, with sources.
+
+- `KnowledgeRetriever` embeds the question with the query task prefix,
+  searches sqlite-vec and classifies the result (grounded, no matches, empty,
+  unavailable).
+- `buildRagPrompt` numbers the passages; `ragSystemInstruction` tells Gemma
+  to answer only from them, cite [n], and admit when they do not cover the
+  question.
+- Chat shows source chips (open the passage) and a note on every answer about
+  where it came from and that the model can still be wrong.
+- Context overflow restarts the model's conversation once, visibly.
+- Exact arithmetic in Dart ("Verified calculations") and answer rules for numbers; a regression set on a fictional document with tables checks calculations, retrieval and answers separately.
+- Without relevant passages the question is sent unchanged, so LocalMind still works as a general assistant. Sources are grouped by document.
+
+Verified on an M1 Pro with both real models: "Which meeting room is the
+offsite in?" → "…the Douro meeting room on the third floor [1]" from a made-up
+note; an unrelated question retrieves nothing and is labelled as general
+knowledge. Answers arrive in 0.5–1.3 s including retrieval.
+
+What to look at: `lib/features/knowledge_base/knowledge_retriever.dart`,
+`lib/features/knowledge_base/rag_prompt.dart`,
+`lib/features/chat/chat_controller.dart`, `integration_test/rag_test.dart`.
+
+## 07 – Final application polish
 
 Planned.

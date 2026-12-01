@@ -10,4 +10,14 @@ abstract final class KnowledgeBaseConfig {
 
   /// Passages embedded per call, which is also how often progress updates.
   static const embeddingBatchSize = 8;
+
+  /// Passages given to the model with each question.
+  static const retrievalTopK = 4;
+
+  /// Minimum cosine similarity for a passage to count as relevant.
+  ///
+  /// Measured with EmbeddingGemma 2 Text 270M: questions scored 0.79–0.86
+  /// against the passage that answers them and 0.50–0.64 against unrelated
+  /// passages, so 0.68 sits in the gap.
+  static const minSimilarity = 0.68;
 }

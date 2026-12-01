@@ -2,6 +2,7 @@ import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:localmind/features/chat/chat_controller.dart';
+import 'package:localmind/features/knowledge_base/knowledge_retriever.dart';
 import 'package:localmind/features/model_management/model_controller.dart';
 import 'package:localmind/services/ai/inference_service.dart';
 import 'package:localmind/services/embeddings/embedding_service.dart';
@@ -9,6 +10,7 @@ import 'package:localmind/services/storage/app_preferences.dart';
 
 import 'helpers/fake_embedding_service.dart';
 import 'helpers/fake_inference_service.dart';
+import 'helpers/fake_knowledge_retriever.dart';
 import 'helpers/test_app.dart';
 
 Future<ProviderContainer> createContainer(
@@ -19,6 +21,9 @@ Future<ProviderContainer> createContainer(
     overrides: [
       inferenceServiceProvider.overrideWithValue(service),
       embeddingServiceProvider.overrideWithValue(FakeEmbeddingService()),
+      knowledgeRetrieverProvider.overrideWith(
+        (ref) async => FakeKnowledgeRetriever(),
+      ),
       appPreferencesProvider.overrideWithValue(
         preferences ?? await createTestPreferences(),
       ),

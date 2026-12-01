@@ -24,6 +24,7 @@ class FakeEmbeddingService with FakeModelLifecycle implements EmbeddingService {
 
   /// When set, embedding any passage containing this text throws.
   String? failOn;
+  bool failQueries = false;
   int embedCalls = 0;
   final queries = <String>[];
 
@@ -53,6 +54,7 @@ class FakeEmbeddingService with FakeModelLifecycle implements EmbeddingService {
   @override
   Future<List<double>> embedQuery(String query) async {
     queries.add(query);
+    if (failQueries) throw StateError('No active embedding model');
     return vectorFor(query);
   }
 

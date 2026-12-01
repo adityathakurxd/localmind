@@ -1,7 +1,11 @@
+import 'package:flutter_edge_ai/flutter_edge_ai.dart'
+    show ContextLimitException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/errors/error_messages.dart';
 import '../../services/ai/inference_service.dart';
+import '../knowledge_base/knowledge_retriever.dart';
+import '../knowledge_base/rag_prompt.dart';
 import '../model_management/model_controller.dart';
 
 class ChatMessage {
@@ -9,16 +13,32 @@ class ChatMessage {
     required this.text,
     required this.isUser,
     this.isError = false,
+    this.retrieval,
+    this.historyWasReset = false,
   });
 
   final String text;
   final bool isUser;
   final bool isError;
 
-  ChatMessage copyWith({String? text, bool? isError}) => ChatMessage(
+  /// For replies: what the knowledge base contributed. Null while searching.
+  final Retrieval? retrieval;
+
+  /// For replies: the conversation was too long and earlier turns were
+  /// dropped from the model's memory before answering.
+  final bool historyWasReset;
+
+  ChatMessage copyWith({
+    String? text,
+    bool? isError,
+    Retrieval? retrieval,
+    bool? historyWasReset,
+  }) => ChatMessage(
     text: text ?? this.text,
     isUser: isUser,
     isError: isError ?? this.isError,
+    retrieval: retrieval ?? this.retrieval,
+    historyWasReset: historyWasReset ?? this.historyWasReset,
   );
 }
 
@@ -35,6 +55,9 @@ class ChatState {
       );
 }
 
+/// Answers questions with retrieval-augmented generation:
+/// search the knowledge base, add the passages to the prompt, stream Gemma's
+/// reply.
 class ChatController extends Notifier<ChatState> {
   ChatSession? _session;
 
@@ -51,25 +74,35 @@ class ChatController extends Notifier<ChatState> {
   }
 
   Future<void> send(String text) async {
-    final prompt = text.trim();
-    if (prompt.isEmpty || state.isGenerating) return;
+    final question = text.trim();
+    if (question.isEmpty || state.isGenerating) return;
 
     state = state.copyWith(
       messages: [
         ...state.messages,
-        ChatMessage(text: prompt, isUser: true),
+        ChatMessage(text: question, isUser: true),
         const ChatMessage(text: '', isUser: false),
       ],
       isGenerating: true,
     );
 
     try {
-      final session = _session ??= await ref
-          .read(inferenceServiceProvider)
-          .openChat();
-      await for (final token in session.send(prompt)) {
+      final retrieval = await _retrieve(question);
+      if (!ref.mounted) return;
+      _updateReply((reply) => reply.copyWith(retrieval: retrieval));
+
+      final prompt = buildRagPrompt(question, retrieval);
+      try {
+        await _streamReply(prompt);
+      } on ContextLimitException {
+        // The excerpts of earlier turns filled the context window. Start a
+        // fresh conversation in the model and answer this question there.
+        await _closeSession();
         if (!ref.mounted) return;
-        _updateReply((reply) => reply.copyWith(text: reply.text + token));
+        _updateReply(
+          (reply) => reply.copyWith(text: '', historyWasReset: true),
+        );
+        await _streamReply(prompt);
       }
     } catch (error) {
       if (!ref.mounted) return;
@@ -87,6 +120,25 @@ class ChatController extends Notifier<ChatState> {
     if (state.isGenerating) await stop();
     await _closeSession();
     state = const ChatState();
+  }
+
+  Future<Retrieval> _retrieve(String question) async {
+    try {
+      final retriever = await ref.read(knowledgeRetrieverProvider.future);
+      return await retriever.retrieve(question);
+    } catch (_) {
+      return const Retrieval(RetrievalOutcome.unavailable);
+    }
+  }
+
+  Future<void> _streamReply(String prompt) async {
+    final session = _session ??= await ref
+        .read(inferenceServiceProvider)
+        .openChat(systemInstruction: ragSystemInstruction);
+    await for (final token in session.send(prompt)) {
+      if (!ref.mounted) return;
+      _updateReply((reply) => reply.copyWith(text: reply.text + token));
+    }
   }
 
   void _updateReply(ChatMessage Function(ChatMessage reply) update) {

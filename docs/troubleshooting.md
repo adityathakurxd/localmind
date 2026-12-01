@@ -111,6 +111,31 @@ embedding model) and click the retry button; the stored text is indexed again.
 Documents are de-duplicated by the SHA-256 of their trimmed text. Adding the
 same text again with another title does nothing.
 
+## The assistant talks about missing documents instead of answering
+
+Without relevant passages, the question must reach the model unchanged and the
+system instruction must not require documents (see `rag_prompt.dart`). Old
+conversations keep their earlier replies in the model's memory; start a
+**New chat** after upgrading.
+
+## Answers say "No relevant passages in your documents"
+
+Retrieval only uses passages with a cosine similarity of at least 0.68
+(`KnowledgeBaseConfig.minSimilarity`). Rephrase the question with words from
+your notes, or check that the document shows "Indexed" on the Documents page.
+Lowering the threshold returns more, but less relevant, passages.
+
+## Answers say the documents "could not be searched"
+
+The embedding model is missing or failed to load. Install or load it on the
+**Models** page.
+
+## "The conversation got too long"
+
+Each question adds retrieved passages to the model's memory. When the 4096
+token window is full, LocalMind restarts the model's conversation and answers
+the question again. Use **New chat** for unrelated topics.
+
 ## Wrong numbers or mixed-up columns from documents with tables
 
 Import documents as Markdown (Google Docs: File → Download → Markdown). Its
