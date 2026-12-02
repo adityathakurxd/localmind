@@ -147,4 +147,6 @@ app cannot give back. Disk: 2.75 GB for the models.
 
 - [Architecture](docs/architecture.md)
 - [Workshop roadmap](docs/workshop-roadmap.md)
+- [Workshop prompts](docs/workshop-prompts.md): build the app yourself with an
+  AI coding assistant, one milestone at a time
 - [Troubleshooting](docs/troubleshooting.md)
