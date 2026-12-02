@@ -38,12 +38,38 @@ versions move on.
 | 8. Brand design | `08-brand-design` | Logo, palette, font, app icons |
 | 9. Performance | `09-performance` | Clean shutdown, context limits, speed and CPU |
 | 10. Sidebar | `10-sidebar-design` | Collapsible sidebar with a gradient header |
+| — | `11-windows-support` | Windows fixes; these prompts with platform labels |
 
-**Before you start:** Flutter 3.50.1 or newer, a desktop toolchain (Xcode +
-CocoaPods on macOS, Visual Studio 2022 on Windows, GTK dev packages on Linux),
-about 3 GB of free disk space and 8 GB of RAM. Apple Silicon Mac, Windows
-x64 or Linux x64/arm64 (the inference engine has no Intel Mac or Windows ARM
-build).
+## Before you start
+
+Everyone needs Flutter 3.50.1 or newer, about 3 GB of free disk space for the
+models, 8 GB of RAM or more, and internet for the first build and the model
+download. Then follow the column for your computer:
+
+| | macOS | Windows |
+| --- | --- | --- |
+| Supported hardware | Apple Silicon (M1 or newer) | x64 (Intel or AMD), Windows 10 or 11 |
+| **Not supported** | Intel Macs | **Windows on ARM** (Snapdragon X, Surface Pro X): the inference engine has no ARM64 build. Bring an x64 PC or a Mac. |
+| Toolchain | Xcode and CocoaPods | Visual Studio 2022 with the **Desktop development with C++** workload |
+| One-time setting | — | Turn on **Developer Mode** (Settings → System → For developers). Without it, builds fail with "Building with plugins requires symlink support". |
+| Run and test with | `flutter run -d macos`, `-d macos` | `flutter run -d windows`, `-d windows` |
+| Package source (for reading APIs) | `~/.pub-cache/hosted/pub.dev/` | `%LOCALAPPDATA%\Pub\Cache\hosted\pub.dev\` |
+
+Run `flutter doctor` until your platform shows a green tick.
+
+**Platform labels.** Steps marked **[macOS only]** or **[Windows only]** apply
+only there; skip the ones for the other platform. Everything unmarked applies
+to both. The prompts already contain these labels, so the assistant sees them
+too.
+
+**Windows tips before the workshop:**
+- The first build downloads native libraries from `github.com`. On a
+  corporate network, check that it is reachable.
+- If your Windows user folder contains non-English letters (for example
+  `C:\Users\Jürgen`), the AI engine may fail to load the model: it opens its
+  cache paths in the old ANSI code page. Use an account with an ASCII name.
+- Keep the project in a short path such as `C:\dev\localmind`: Windows'
+  260-character path limit can affect the engine's cache files.
 
 ---
 
@@ -59,6 +85,11 @@ questions with an on-device Gemma model. Nothing leaves the computer.
 
 We build it in milestones. Only work on the milestone I ask for. When it is
 done, stop and wait for me.
+
+Platforms: the app targets macOS (Apple Silicon) and Windows 10/11 x64. My
+computer is: <macOS | Windows>. Steps marked [macOS only] or [Windows only]
+apply only to that platform; do the ones for my platform and skip the others.
+Run and test with `-d macos` on macOS and `-d windows` on Windows.
 
 Stack (these versions are known to work together; check pub.dev for newer
 compatible versions, but do not mix major versions of the flutter_edge_ai
@@ -78,9 +109,10 @@ Important facts about this stack:
 - Flutter moved Material into the `material_ui` package and go_router 18
   depends on it. Import `package:material_ui/material_ui.dart` everywhere,
   never `package:flutter/material.dart`, or you get two different Theme types.
-- Read the package README and source in ~/.pub-cache before using an API. Do
-  not invent classes, methods or parameters. If something cannot be verified,
-  stop and tell me.
+- Read the package README and source before using an API (macOS:
+  ~/.pub-cache/hosted/pub.dev/, Windows: %LOCALAPPDATA%\Pub\Cache\hosted\
+  pub.dev\). Do not invent classes, methods or parameters. If something
+  cannot be verified, stop and tell me.
 
 Code guidelines:
 - Simple, readable Dart. Small widgets. Few comments; explain "why", not "what".
@@ -131,23 +163,32 @@ Build:
   subtle borders. A reusable PageScaffold (title, subtitle, actions, body
   constrained to a readable width) and an EmptyState widget.
 - Placeholder screens using EmptyState.
-- On macOS, set a minimum window size in MainFlutterWindow.swift.
+- [macOS only] Window title in macos/Runner/MainFlutterWindow.swift (also set
+  a minimum window size there) and PRODUCT_NAME = LocalMind in
+  macos/Runner/Configs/AppInfo.xcconfig.
+- [Windows only] Window title in windows/runner/main.cpp
+  (window.Create(L"LocalMind", …)), and FileDescription and ProductName =
+  "LocalMind" in windows/runner/Runner.rc — that is the name Task Manager and
+  file properties show. Keep the executable name (BINARY_NAME in
+  windows/CMakeLists.txt) as is.
 
 Pitfalls we hit:
 - A ListTile inside a coloured Container asserts ("ListTile background color
   or ink splashes may be invisible"). Use Material(color: …) as the sidebar
   background instead.
-- Current Xcode rejects the template's macOS 10.15 deployment target. Set
-  MACOSX_DEPLOYMENT_TARGET to 12.0 in the Xcode project (it becomes 14.0 in
-  milestone 2).
-- Flutter 3.44 cannot build macOS release apps with Xcode 27 (lipo
-  -verify_arch fails). Use Flutter 3.50.1 or newer.
+- [macOS only] Current Xcode rejects the template's macOS 10.15 deployment
+  target. Set MACOSX_DEPLOYMENT_TARGET to 12.0 in the Xcode project (it
+  becomes 14.0 in milestone 2).
+- [macOS only] Flutter 3.44 cannot build macOS release apps with Xcode 27
+  (lipo -verify_arch fails). Use Flutter 3.50.1 or newer.
+- [Windows only] "Building with plugins requires symlink support": turn on
+  Developer Mode in Windows settings.
 
 Tests: widget tests for onboarding → shell, sidebar navigation, and the
 collapsed sidebar at a narrow window size.
 
-Done when: analyze is clean, tests pass, `flutter build macos` (or your
-platform) succeeds, and the app opens on onboarding and navigates between the
+Done when: analyze is clean, tests pass, `flutter build macos` [macOS only]
+or `flutter build windows` [Windows only] succeeds, and the app opens on onboarding and navigates between the
 three sections.
 ````
 
@@ -197,25 +238,48 @@ Build:
 - A Settings screen card to download/cancel/load/unload/remove the model, and
   a basic chat screen (message list + composer, Enter to send).
 
-Platform setup (macOS):
-- Deployment target 14.0 in BOTH macos/Podfile (platform :osx, '14.0') and the
-  Xcode project.
-- Add com.apple.security.network.client to DebugProfile.entitlements and
-  Release.entitlements, otherwise the sandboxed download fails.
-- The LiteRT-LM native library is downloaded at build time by a build hook;
-  the first build needs internet.
+Platform setup:
+- The LiteRT-LM native libraries are downloaded at build time by a build hook
+  (SHA-256 verified); the first build needs internet and github.com.
+- [macOS only] Deployment target 14.0 in BOTH macos/Podfile (platform :osx,
+  '14.0') and the Xcode project.
+- [macOS only] Add com.apple.security.network.client to
+  DebugProfile.entitlements and Release.entitlements, otherwise the sandboxed
+  download fails.
+- [Windows only] Nothing to configure: the build places LiteRtLm.dll,
+  webgpu_dawn.dll, dxil.dll, dxcompiler.dll and friends next to the .exe, and
+  no Visual C++ redistributable is needed. The GPU backend uses DirectX 12;
+  without a working GPU driver LiteRT-LM silently falls back to the CPU, so
+  show model.activeBackend in the UI.
+- [Windows only] x64 only: on Windows on ARM the build succeeds but loading
+  the model fails (no ARM64 LiteRT-LM library).
 
 Tests:
 - Unit tests for ModelController and ChatController with a fake
   InferenceService (override the provider).
 - An integration test (integration_test/) that installs the model if allowed
-  (--dart-define=ALLOW_MODEL_DOWNLOAD=true), loads it, asks "What is the
+  (--dart-define=ALLOW_MODEL_DOWNLOAD=true; run it with -d macos or
+  -d windows), loads it, asks "What is the
   capital of France? Answer in one word." and then "And of Italy?" — the
   second answer proves the session keeps history.
 
-Verify offline: remove only network.client from DebugProfile.entitlements and
-run the integration test again. Keep network.server: the test runner talks to
-the app through it, and without it the test hangs. Restore the file after.
+Verify offline, after the model is installed:
+- [macOS only] Remove only network.client from DebugProfile.entitlements and
+  run the integration test again. Keep network.server: the test runner talks
+  to the app through it, and without it the test hangs. Restore the file
+  after.
+- [Windows only] There is no sandbox entitlement to remove. Turn on airplane
+  mode (or disconnect from the network) and run the integration test again;
+  the test runner talks to the app over localhost, which keeps working.
+  Airplane mode is the simplest and most reliable. If you prefer to stay
+  online, block the built app's outbound traffic in an administrator
+  PowerShell (if the test runner then cannot reach the app, use airplane
+  mode instead):
+  New-NetFirewallRule -DisplayName "LocalMind offline test" -Direction
+  Outbound -Action Block -Program "<full path to build\windows\x64\runner\
+  Debug\localmind.exe>"
+  and remove it afterwards with
+  Remove-NetFirewallRule -DisplayName "LocalMind offline test".
 
 Done when: the app downloads Gemma, streams answers, and the offline test
 passes.
@@ -234,11 +298,15 @@ Build:
 - lib/services/device/device_info_service.dart returning a DeviceReport:
   - platform and CPU from Abi.current(); supported: macosArm64, windowsX64,
     linuxX64, linuxArm64 (LiteRT-LM has no Intel Mac or Windows ARM build)
-  - total RAM: macOS `/usr/sbin/sysctl -n hw.memsize`, Linux /proc/meminfo
-    MemTotal, Windows PowerShell
-    `(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory`
-  - free disk of getApplicationSupportDirectory(): `df -Pk <dir>` on
-    macOS/Linux, `(Get-PSDrive -Name C).Free` on Windows
+  - total RAM: [macOS only] `/usr/sbin/sysctl -n hw.memsize`; [Windows only]
+    GlobalMemoryStatusEx from kernel32.dll through dart:ffi (MEMORYSTATUSEX,
+    64 bytes, set dwLength first); Linux /proc/meminfo MemTotal
+  - free disk of getApplicationSupportDirectory(): [macOS only] `df -Pk <dir>`;
+    [Windows only] GetDiskFreeSpaceExW through dart:ffi (path as UTF-16 with
+    package:ffi toNativeUtf16)
+  - [Windows only] Do not start PowerShell for these: it delays the first
+    frame by up to seconds (main() reads the RAM before runApp) and
+    locked-down PCs may block it.
   - any value that cannot be read is null, never a crash
   Note: flutter_edge_ai_diagnostics measures this process's memory, not the
   machine's RAM, so it does not fit this job.
@@ -264,8 +332,10 @@ Tests:
 - Widget tests for the onboarding flow with fakes for the device and model
   services; use an in-memory SharedPreferences
   (InMemorySharedPreferencesAsync from shared_preferences_platform_interface).
-- An integration test that runs the real DeviceInfoService inside the
-  sandboxed macOS app and checks memory and disk are read.
+- An integration test that runs the real DeviceInfoService inside the app
+  (on macOS this is the sandboxed app) and checks memory and disk are read.
+- [Windows only] Host tests for the kernel32 readings, skipped on other
+  platforms (skip: Platform.isWindows ? false : '…').
 
 Done when: a fresh install goes through onboarding, a restart skips it, and
 the device check shows real numbers.
@@ -312,8 +382,8 @@ Build lib/services/database/:
 - Point the Documents screen at the database so it opens on startup.
 
 Testing tip that saves an hour: host tests cannot find the vec0 library by
-default. `flutter test` builds it into build/native_assets/<os>/ (libvec0.dylib
-on macOS, libvec0.so on Linux, vec0.dll on Windows). Set
+default. `flutter test` builds it into build/native_assets/<os>/ ([macOS only]
+macos/libvec0.dylib, [Windows only] windows/vec0.dll, Linux linux/libvec0.so). Set
 SqliteVectorStore.debugOverrideDylibPath to that absolute path in setUpAll.
 
 Tests (real SQLite, temp directory, 4-dimensional vectors where each topic is
@@ -374,6 +444,12 @@ Build:
   can be large).
 - Documents page: "Add note" dialog, status per document with progress,
   retry, delete with confirmation.
+- [Windows only] EmbeddingGemma writes a weight cache next to the model in
+  %LOCALAPPDATA%. If its path is longer than 260 characters or the user folder
+  has non-ASCII letters, loading gets slower or fails, and the warning is
+  invisible in release builds (no console). Consider
+  LiteRtEmbeddingBackend(requireWeightCache: true) to turn it into a clear
+  error.
 
 Tests:
 - Chunker tests (limits, sentence splits, overlap, nothing lost).
@@ -475,11 +551,15 @@ Milestone 7: complete the app. Tag: 07-final-app.
 
 Build:
 - File import with file_selector (official, desktop): .txt, .md, .markdown,
-  UTF-8, up to 5 MB each. On macOS the dialog filter needs
-  uniformTypeIdentifiers ('public.plain-text', 'net.daringfireball.markdown'),
-  and the sandbox needs com.apple.security.files.user-selected.read-only in
-  both entitlement files. Import files one by one and show a summary: added,
-  already present, failed with reason.
+  UTF-8, up to 5 MB each. Import files one by one and show a summary: added,
+  already present, failed with reason. Accept Windows line endings (\r\n).
+  - [macOS only] The dialog filter needs uniformTypeIdentifiers
+    ('public.plain-text', 'net.daringfireball.markdown'), and the sandbox
+    needs com.apple.security.files.user-selected.read-only in both
+    entitlement files.
+  - [Windows only] The extensions in the XTypeGroup are enough; no
+    permissions are needed. Notepad's "UTF-16" files are not UTF-8 and should
+    be refused with a clear message.
 - Conversation persistence in a separate conversations.db (sqlite3):
   conversations and messages, with each answer's retrieval outcome and sources
   stored as JSON (with the passage text, so sources still open after a
@@ -501,7 +581,9 @@ Build:
   storage location, and "Delete all conversations".
 
 Verify and record:
-- Offline: run the end-to-end RAG test with network.client removed.
+- Offline: run the end-to-end RAG test offline, the same way as in milestone
+  2 ([macOS only] network.client removed; [Windows only] airplane mode or the
+  firewall rule).
 - Performance: log ProcessInfo.currentRss at each stage and time model loads,
   answers and indexing. Put the numbers in the README. (We measured on an M1
   Pro: ~0.8 GB with Gemma loaded, ~1.1–1.3 GB with both models; Gemma loads
@@ -543,9 +625,12 @@ a horizontal logo with the wordmark>.
 Build:
 - Inspect the logo files before using them (alpha channel, background,
   margins). Write tool/generate_brand_assets.py (Pillow) that derives a
-  trimmed transparent symbol, a trimmed wordmark, the macOS AppIcon set
-  (16–1024 px; symbol on an opaque white rounded tile on Apple's 1024 grid)
-  and the Windows app_icon.ico. Committed script = reproducible assets.
+  trimmed transparent symbol, a trimmed wordmark and both app icons.
+  Committed script = reproducible assets.
+  - [macOS only] macos/Runner/Assets.xcassets/AppIcon.appiconset, 16–1024 px:
+    the symbol on an opaque white rounded tile on Apple's 1024 grid.
+  - [Windows only] windows/runner/resources/app_icon.ico with 16, 24, 32, 48,
+    64, 128 and 256 px images.
 - Font: Google Sans is on Google Fonts under the OFL
   (github.com/google/fonts/tree/main/ofl/googlesans) as a variable font only.
   Flutter does not reliably map FontWeight to a variable wght axis, so
@@ -591,9 +676,13 @@ recording the memory footprint. We measured on an M1 Pro: GPU ~48 tok/s at
 memory 4K ≈ 0.8 GB, 8K ≈ 1.6 GB full, 16K ≈ 2.5 GB, 32K ≈ 4.8 GB.
 
 Pitfalls we hit:
-- ProcessInfo.currentRss does not include GPU memory on Apple Silicon, so
-  bigger windows looked free. Use flutter_edge_ai_diagnostics
+- [macOS only] ProcessInfo.currentRss does not include GPU memory on Apple
+  Silicon, so bigger windows looked free. Use flutter_edge_ai_diagnostics
   (memorySnapshot().anonymousBytes = phys_footprint) for real memory.
+- [Windows only] The same diagnostics call returns the commit charge, which
+  reads higher than macOS figures because memory counts when allocated, not
+  when touched. Closing a GPU model can leave ~360 MB of commit behind for a
+  while (flutter_edge_ai issue #749); measure after a few seconds.
 - Quitting a Flutter desktop app does not run Riverpod onDispose: models are
   never closed and an answer in progress is lost.
 
@@ -602,9 +691,14 @@ Build:
   widget. Stop generation and wait (with a timeout) for the exchange to be
   saved, close the chat session, unload both models, close the databases —
   only those that exist (ref.read(provider.exists)) — then return
-  AppExitResponse.exit. Cap the whole thing (we use 8 s). Verify by
-  launching the release binary from a terminal and quitting: it should log
-  that it shut down.
+  AppExitResponse.exit. Cap the whole thing (we use 8 s). Verify that it
+  logs a clean shutdown:
+  - [macOS only] Launch the release binary from a terminal
+    (build/macos/Build/Products/Release/LocalMind.app/Contents/MacOS/
+    LocalMind) and quit with Cmd+Q.
+  - [Windows only] A release .exe has no console, so print() output is
+    invisible. Use `flutter run -d windows`, then close the window; the log
+    appears in the terminal.
 - Context window from memory: read total RAM in main() and override a
   contextWindowProvider: 8,192 tokens with 16 GB or more, else 4,096.
 - Token accounting in the chat controller with the tokenizer: instructions
@@ -614,8 +708,13 @@ Build:
   and the limit); start a fresh session before a message overflows the
   current one; keep ContextLimitException handling as a safety net. Show a
   context meter above the composer that warns at 80%.
-- CPU usage: getrusage(RUSAGE_SELF) through dart:ffi (macOS/Linux) — CPU
-  time ÷ wall time, 100% = one core. Null on Windows.
+- CPU usage: CPU time ÷ wall time, 100% = one core.
+  - [macOS only] getrusage(RUSAGE_SELF) through dart:ffi (also works on
+    Linux).
+  - [Windows only] getrusage does not exist. Either show "not available"
+    (what the reference repo does) or call GetProcessTimes from kernel32.dll
+    through dart:ffi and add kernel and user time.
+  Skip the host CPU test on platforms where it is not measured.
 - Speed test (~64 tokens) at the end of onboarding and in Settings, stored in
   preferences. Ratings: ≥15 tok/s fast, ≥5 usable, below 5 slow. Do not
   hard-block a slow computer: explain and offer "Continue anyway".
@@ -624,7 +723,8 @@ Build:
 
 Tests: context sizing by memory, rating and JSON round trip, token
 accounting, too-long refusal, fresh session before overflow, prepareForExit,
-real getrusage readings on the host, the slow-computer onboarding path.
+real CPU-time readings on the host (skipped where not measured), the
+slow-computer onboarding path. Run the benchmark with -d macos or -d windows.
 
 Done when: quitting logs a clean shutdown, long conversations never fail
 with an engine error, and Settings shows measured speed, CPU and memory.
@@ -681,12 +781,24 @@ and the header shows the gradient with a white logo.
   every later milestone, so it downloads once.
 - **The first build downloads native libraries** (LiteRT-LM, sqlite-vec) and
   verifies their checksums. Do it on good Wi-Fi.
+- **Windows attendees:** check before the day that the machine is x64 (not
+  Windows on ARM), Visual Studio 2022 has the C++ workload, Developer Mode is
+  on, and `flutter doctor` is green. Windows on ARM laptops cannot run the
+  model at all; pair those attendees with someone or have them use a Mac.
+- **Platform labels:** every [macOS only] step has a [Windows only]
+  counterpart (or none is needed). If an assistant starts editing
+  entitlements or a Podfile on Windows, point it back at the label.
 - **Good checkpoints for a live session:** after milestone 2 (first local
   answer), 5 (first semantic search) and 6 (first grounded answer with
   sources).
-- **When an assistant invents an API**, point it at the package source in
-  `~/.pub-cache/hosted/pub.dev/<package>-<version>/lib/` — every API in these
-  prompts was verified there.
+- **When an assistant invents an API**, point it at the package source
+  (macOS `~/.pub-cache/hosted/pub.dev/<package>-<version>/lib/`, Windows
+  `%LOCALAPPDATA%\Pub\Cache\hosted\pub.dev\<package>-<version>\lib\`) —
+  every API in these prompts was verified there.
+- **Verification so far:** the reference app was built and measured on an
+  Apple Silicon Mac. The Windows steps come from the package documentation
+  and Flutter's Windows docs; run through them once on a Windows x64 laptop
+  before the workshop.
 - **Expect version drift.** If a newer flutter_edge_ai is out, upgrade all
   flutter_edge_ai packages together (`flutter pub upgrade`, not one package)
   and re-read their changelogs.

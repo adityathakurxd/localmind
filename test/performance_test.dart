@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -55,19 +57,25 @@ void main() {
     });
   });
 
-  test('CPU time is read from the operating system', () {
-    final start = processCpuTime();
-    final watch = Stopwatch()..start();
-    var sum = 0;
-    while (watch.elapsedMilliseconds < 150) {
-      sum += watch.elapsedMicroseconds % 7;
-    }
-    final percent = cpuPercentSince(start, watch.elapsed);
+  test(
+    'CPU time is read from the operating system',
+    skip: Platform.isWindows
+        ? 'CPU time is read with getrusage on macOS and Linux only.'
+        : false,
+    () {
+      final start = processCpuTime();
+      final watch = Stopwatch()..start();
+      var sum = 0;
+      while (watch.elapsedMilliseconds < 150) {
+        sum += watch.elapsedMicroseconds % 7;
+      }
+      final percent = cpuPercentSince(start, watch.elapsed);
 
-    expect(sum, greaterThan(0));
-    expect(start, isNotNull);
-    expect(percent, greaterThan(50));
-  });
+      expect(sum, greaterThan(0));
+      expect(start, isNotNull);
+      expect(percent, greaterThan(50));
+    },
+  );
 
   group('ChatController context handling', () {
     late FakeInferenceService inference;

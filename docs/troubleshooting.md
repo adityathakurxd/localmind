@@ -70,9 +70,9 @@ service, which needs `com.apple.security.network.server`. Only remove
 
 ## Onboarding shows "Could not read the installed memory" or disk space
 
-The device check runs `sysctl`/`df` (macOS, Linux) or PowerShell (Windows).
-If those are unavailable or blocked, the value is reported as unknown and you
-can still continue. Installation only stops when the disk is known to be too
+The device check runs `sysctl`/`df` (macOS, Linux) or calls the Windows API
+directly (Windows). If a value cannot be read, it is reported as unknown and
+you can still continue. Installation only stops when the disk is known to be too
 small.
 
 ## Show the onboarding again
@@ -198,6 +198,31 @@ or import long text as a document so only the relevant passages are used.
 
 The conversation is over 80% of the window. The next question that does not
 fit starts a fresh model memory; use **New chat** for a new topic.
+
+## Windows: "Building with plugins requires symlink support"
+
+Turn on Developer Mode (Settings → System → For developers) and build again.
+
+## Windows on ARM (Snapdragon X): the model fails to load
+
+LiteRT-LM has no Windows ARM64 library, so the build succeeds but loading the
+model fails (`Failed to load dynamic library 'StreamProxy.dll'`). Onboarding
+reports the platform as unsupported. Use an x64 PC or a Mac.
+
+## Windows: the model fails to load or the embedder is slow
+
+The engine opens its cache files through the ANSI code page and within the
+260-character path limit. A Windows user folder with non-English letters, or
+a very long path, can make loading fail or skip the cache (slower, more
+memory). Use an account with an ASCII name and keep projects in a short path
+such as `C:\dev\localmind`.
+
+## Windows: answers run on the CPU although there is a GPU
+
+The GPU backend uses DirectX 12 and needs `dxil.dll` and `dxcompiler.dll`
+next to `localmind.exe` (the build puts them there) and a working GPU
+driver. Otherwise LiteRT-LM silently uses the CPU. Settings shows the
+backend in use; update the graphics driver.
 
 ## "Changed N dependencies" or version solving failures after checkout
 

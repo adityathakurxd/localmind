@@ -137,9 +137,13 @@ reporting a failure.
 - The router's `redirect` sends users to `/onboarding` until
   `onboarding_complete` is set, and away from it afterwards.
 - `DeviceInfoService` reads total memory (`sysctl hw.memsize` on macOS,
-  `/proc/meminfo` on Linux, CIM via PowerShell on Windows) and free disk space
-  of the model directory (`df` on macOS/Linux, `Get-PSDrive` on Windows). A
-  value it cannot read is null and shown as "could not be checked".
+  `/proc/meminfo` on Linux) and free disk space of the model directory (`df`
+  on macOS and Linux). On Windows it calls `GlobalMemoryStatusEx` and
+  `GetDiskFreeSpaceExW` in `kernel32.dll` directly through `dart:ffi`
+  (`WindowsSystemInfo`): starting PowerShell would delay the first frame,
+  because `main()` reads the memory before `runApp`, and can be blocked on
+  managed PCs. A value it cannot read is null and shown as "could not be
+  checked".
 - `evaluateRequirements` is a pure function. Memory only ever warns; an
   unsupported processor or less free space than the model's size fail.
   Thresholds live in `AiConfig`.

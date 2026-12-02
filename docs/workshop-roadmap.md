@@ -20,6 +20,7 @@ flutter pub get
 | 08 | `08-brand-design` | Done | Logo, palette, Google Sans, app icons |
 | 09 | `09-performance` | Done | Clean shutdown, context sizing and meter, speed test, CPU and memory |
 | 10 | `10-sidebar-design` | Done | Collapsible sidebar with a Red Horizon gradient header |
+| 11 | `11-windows-support` | Done | Windows fixes and platform-labelled workshop prompts |
 
 ## 01 – Flutter setup
 
@@ -227,3 +228,21 @@ Goal: a more modern shell that gives the content more room.
 
 What to look at: `lib/shared/widgets/sidebar.dart`,
 `lib/shared/widgets/app_shell.dart`.
+
+## 11 – Windows support
+
+Goal: make the workshop work for Windows x64 attendees.
+
+- Memory and free disk are read with `GlobalMemoryStatusEx` and
+  `GetDiskFreeSpaceExW` through `dart:ffi` instead of PowerShell, which
+  delayed the first frame and can be blocked on managed PCs.
+- Windows shows the app as "LocalMind" (Runner.rc).
+- The workshop prompts mark every platform-specific step [macOS only] or
+  [Windows only], with Windows setup (Developer Mode, Visual Studio C++
+  workload, x64 only), `-d windows` commands and a Windows offline check.
+- Troubleshooting covers Windows on ARM, symlink errors, non-ASCII user
+  folders, long paths and silent CPU fallback.
+
+Not yet verified on a Windows machine: the reference app was built and
+measured on macOS. Windows-only tests (`test/windows_system_info_test.dart`)
+run on Windows and are skipped elsewhere.

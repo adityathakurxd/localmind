@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/constants/ai_config.dart';
+import 'windows_system_info.dart';
 
 class DeviceReport {
   const DeviceReport({
@@ -70,11 +71,7 @@ class DeviceInfoService {
         final kilobytes = int.parse(line.split(RegExp(r'\s+'))[1]);
         return kilobytes * 1024;
       }
-      if (Platform.isWindows) {
-        return await _powershellInt(
-          '(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory',
-        );
-      }
+      if (Platform.isWindows) return WindowsSystemInfo.totalMemoryBytes();
     } catch (_) {
       // Reported as unknown.
     }
@@ -91,23 +88,11 @@ class DeviceInfoService {
         );
         return availableKilobytes * 1024;
       }
-      if (Platform.isWindows) {
-        final drive = path.substring(0, 1);
-        return await _powershellInt('(Get-PSDrive -Name $drive).Free');
-      }
+      if (Platform.isWindows) return WindowsSystemInfo.freeDiskBytes(path);
     } catch (_) {
       // Reported as unknown.
     }
     return null;
-  }
-
-  Future<int?> _powershellInt(String command) async {
-    final result = await Process.run('powershell', [
-      '-NoProfile',
-      '-Command',
-      command,
-    ]);
-    return int.tryParse((result.stdout as String).trim());
   }
 
   String _platformLabel(Abi abi) => switch (abi) {

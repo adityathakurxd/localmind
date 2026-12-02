@@ -64,7 +64,7 @@ design (08), performance (09), collapsible sidebar (10). See the [roadmap](docs/
 | Flutter | 3.50.1 stable or newer |
 | Dart | 3.14 or newer |
 | macOS | macOS 14 or newer on Apple Silicon, Xcode, CocoaPods |
-| Windows | Windows 10/11 x64, Visual Studio 2022 with "Desktop development with C++" |
+| Windows | Windows 10/11 **x64**, Visual Studio 2022 with "Desktop development with C++", **Developer Mode** on. Windows on ARM (Snapdragon X) is not supported: the inference engine has no ARM64 build. |
 | Linux | x64 or arm64, `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev` |
 
 The LiteRT-LM native library is downloaded automatically during the first
@@ -99,7 +99,8 @@ flutter test
 `flutter test` builds the sqlite-vec library into `build/native_assets/`, and
 the database tests load it from there.
 
-On-device tests (with `ALLOW_MODEL_DOWNLOAD=true` they download missing models):
+On-device tests (with `ALLOW_MODEL_DOWNLOAD=true` they download missing models;
+on Windows use `-d windows` instead of `-d macos`):
 
 ```sh
 flutter test integration_test/inference_test.dart -d macos \
