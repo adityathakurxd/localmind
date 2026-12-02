@@ -54,6 +54,12 @@ class FakeDeviceInfoService implements DeviceInfoService {
 
   @override
   Future<DeviceReport> check() async => report;
+
+  @override
+  Future<int?> totalMemoryBytes() async => report.totalMemoryBytes;
+
+  @override
+  Future<int?> appMemoryBytes() async => 900 * 1024 * 1024;
 }
 
 List<Override> testOverrides({

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:localmind/services/ai/inference_service.dart';
+import 'package:localmind/services/ai/speed_test.dart';
 
 /// Shared behaviour of the fake model services: install, load and remove.
 mixin FakeModelLifecycle {
@@ -53,6 +54,29 @@ class FakeInferenceService with FakeModelLifecycle implements InferenceService {
 
   /// Number of upcoming sends that fail as if the context window were full.
   int contextLimitFailures = 0;
+
+  @override
+  final int contextWindowTokens = 4096;
+
+  @override
+  final PreferredBackend preferredBackend = PreferredBackend.cpu;
+
+  /// Tokens per second the fake speed test reports.
+  double speedTestTokensPerSecond = 40;
+  int speedTests = 0;
+
+  @override
+  Future<SpeedTestResult> runSpeedTest() async {
+    speedTests++;
+    return SpeedTestResult(
+      backend: 'cpu',
+      tokensPerSecond: speedTestTokensPerSecond,
+      timeToFirstToken: const Duration(milliseconds: 300),
+      cpuPercent: 100,
+      measuredAt: DateTime(2026, 12, 1),
+    );
+  }
+
   final sentMessages = <String>[];
   final openedInstructions = <String?>[];
   final replayedHistories = <List<ChatTurn>>[];
@@ -92,6 +116,11 @@ class _FakeChatSession implements ChatSession {
       yield token;
     }
   }
+
+  /// One token per word: enough to test context accounting.
+  @override
+  Future<int> countTokens(String text) async =>
+      text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
 
   @override
   Future<void> stop() async {}

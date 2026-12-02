@@ -11,6 +11,7 @@ import '../../shared/widgets/page_scaffold.dart';
 import '../chat/chat_controller.dart';
 import 'model_controller.dart';
 import 'model_status_card.dart';
+import 'performance_card.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -34,6 +35,9 @@ class SettingsScreen extends StatelessWidget {
               kind: ModelKind.embedding,
               description: 'Indexes and searches documents · LiteRT-LM',
             ),
+            SizedBox(height: 32),
+            _SectionTitle('Performance'),
+            PerformanceCard(),
             SizedBox(height: 32),
             _SectionTitle('Storage and data'),
             _StorageCard(),

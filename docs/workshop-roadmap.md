@@ -18,6 +18,7 @@ flutter pub get
 | 06 | `06-rag` | Done | Retrieval-augmented answers with source documents |
 | 07 | `07-final-app` | Done | Document import, persistence, settings, polish |
 | 08 | `08-brand-design` | Done | Logo, palette, Google Sans, app icons |
+| 09 | `09-performance` | Done | Clean shutdown, context sizing and meter, speed test, CPU and memory |
 
 ## 01 – Flutter setup
 
@@ -191,3 +192,24 @@ Goal: carry the LocalMind brand into the app.
 
 What to look at: `lib/app/theme/app_theme.dart`,
 `lib/shared/widgets/status_pill.dart`, `tool/generate_brand_assets.py`.
+
+## 09 – Performance and resources
+
+Goal: know what the model costs on each computer, and release it properly.
+
+- Clean shutdown on quit through `AppLifecycleListener.onExitRequested`:
+  stop and save the current answer, unload both models, close the databases.
+- Context window sized from installed memory (8K with 16 GB or more, else
+  4K), token accounting with the model's tokenizer, a context meter, refusal
+  of messages that can never fit, and a fresh model memory before overflow.
+- A speed test after setup and in Settings: tokens per second, first-token
+  time and CPU usage (`getrusage` via `dart:ffi`). Slow computers get a
+  warning with "Continue anyway".
+- Settings → Performance: speed test, last answer's speed and CPU, memory in
+  use (`flutter_edge_ai_diagnostics`), context window.
+- `integration_test/performance_test.dart` benchmarks GPU and CPU and the
+  context windows.
+
+What to look at: `lib/app/app_shutdown.dart`,
+`lib/features/chat/chat_controller.dart`,
+`lib/services/device/process_usage.dart`.

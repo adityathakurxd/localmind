@@ -11,6 +11,7 @@ import '../documents/documents_controller.dart';
 import '../model_management/model_controller.dart';
 import 'chat_controller.dart';
 import 'widgets/chat_composer.dart';
+import 'widgets/context_meter.dart';
 import 'widgets/conversation_list.dart';
 import 'widgets/message_list.dart';
 
@@ -134,13 +135,14 @@ class _ChatBody extends ConsumerWidget {
                 ),
         ),
         const SizedBox(height: 16),
-        if (modelStatus == ModelStatus.ready)
+        if (modelStatus == ModelStatus.ready) ...[
+          const ContextMeter(),
           ChatComposer(
             isGenerating: chat.isGenerating,
             onSend: controller.send,
             onStop: controller.stop,
-          )
-        else
+          ),
+        ] else
           _ModelNotReadyBanner(status: modelStatus),
       ],
     );

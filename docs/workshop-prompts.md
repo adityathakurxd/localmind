@@ -36,6 +36,7 @@ versions move on.
 | 6. RAG | `06-rag` | Answers from your documents, with sources |
 | 7. Final app | `07-final-app` | Import, saved chats, settings |
 | 8. Brand design | `08-brand-design` | Logo, palette, font, app icons |
+| 9. Performance | `09-performance` | Clean shutdown, context limits, speed and CPU |
 
 **Before you start:** Flutter 3.50.1 or newer, a desktop toolchain (Xcode +
 CocoaPods on macOS, Visual Studio 2022 on Windows, GTK dev packages on Linux),
@@ -570,6 +571,62 @@ images, fix what looks off, then delete the test.
 
 Done when: the app, its icon and the README all carry the brand, and tests
 still pass.
+````
+
+---
+
+## 9. Performance and resources
+
+````text
+Milestone 9: performance and resource management. Tag: 09-performance.
+
+First measure, then build. Write an integration test that, for GPU and CPU,
+loads Gemma and generates ~500 tokens, recording load time, time to first
+token, tokens per second (count with the model's tokenizer:
+InferenceChat.session.sizeInTokens) and CPU usage; and that loads 4K, 8K,
+16K and 32K context windows and sends a ~6,000-token prompt to each,
+recording the memory footprint. We measured on an M1 Pro: GPU ~48 tok/s at
+~1 core, CPU ~31 tok/s at ~3 cores; 4K refuses the prompt, 8K answers it;
+memory 4K ≈ 0.8 GB, 8K ≈ 1.6 GB full, 16K ≈ 2.5 GB, 32K ≈ 4.8 GB.
+
+Pitfalls we hit:
+- ProcessInfo.currentRss does not include GPU memory on Apple Silicon, so
+  bigger windows looked free. Use flutter_edge_ai_diagnostics
+  (memorySnapshot().anonymousBytes = phys_footprint) for real memory.
+- Quitting a Flutter desktop app does not run Riverpod onDispose: models are
+  never closed and an answer in progress is lost.
+
+Build:
+- Clean shutdown: AppLifecycleListener(onExitRequested: …) in the root
+  widget. Stop generation and wait (with a timeout) for the exchange to be
+  saved, close the chat session, unload both models, close the databases —
+  only those that exist (ref.read(provider.exists)) — then return
+  AppExitResponse.exit. Cap the whole thing (we use 8 s). Verify by
+  launching the release binary from a terminal and quitting: it should log
+  that it shut down.
+- Context window from memory: read total RAM in main() and override a
+  contextWindowProvider: 8,192 tokens with 16 GB or more, else 4,096.
+- Token accounting in the chat controller with the tokenizer: instructions
+  and replayed history when a session opens, then each prompt and answer.
+  Usable room = window − 128 (LiteRT-LM's smallest prefill step for Gemma 4).
+  Refuse a message that can never fit before sending it (say how long it is
+  and the limit); start a fresh session before a message overflows the
+  current one; keep ContextLimitException handling as a safety net. Show a
+  context meter above the composer that warns at 80%.
+- CPU usage: getrusage(RUSAGE_SELF) through dart:ffi (macOS/Linux) — CPU
+  time ÷ wall time, 100% = one core. Null on Windows.
+- Speed test (~64 tokens) at the end of onboarding and in Settings, stored in
+  preferences. Ratings: ≥15 tok/s fast, ≥5 usable, below 5 slow. Do not
+  hard-block a slow computer: explain and offer "Continue anyway".
+- Settings → Performance: speed test with rating, last answer's tokens/s and
+  CPU, memory in use, context window size.
+
+Tests: context sizing by memory, rating and JSON round trip, token
+accounting, too-long refusal, fresh session before overflow, prepareForExit,
+real getrusage readings on the host, the slow-computer onboarding path.
+
+Done when: quitting logs a clean shutdown, long conversations never fail
+with an engine error, and Settings shows measured speed, CPU and memory.
 ````
 
 ---

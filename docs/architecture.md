@@ -46,9 +46,11 @@ lib/
   services/
     ai/
       local_model_service.dart    ModelKind and the shared model interface
-      inference_service.dart      Gemma: chat sessions and streaming
+      inference_service.dart      Gemma: chat sessions, streaming, speed test
+      speed_test.dart             Speed test result, rating, answer stats
     embeddings/embedding_service.dart  EmbeddingGemma: document and query vectors
-    device/device_info_service.dart  Platform, memory and disk readings
+    device/device_info_service.dart  Platform, memory, disk and app memory
+    device/process_usage.dart     CPU time via getrusage (dart:ffi)
     storage/app_preferences.dart  Onboarding and installed-model flags
     database/
       entities.dart               Document, chunk, embedded chunk, search hit
@@ -348,10 +350,65 @@ files the user picks. Each file is checked (extension, 5 MB limit, valid
 UTF-8) and indexed in turn; one bad file is reported and does not stop the
 others.
 
-## Performance notes
+## Performance and resources
 
-- Model weights are memory-mapped by LiteRT-LM. Both models together keep
-  about 1.1–1.3 GB resident on an M1 Pro (see the README).
+### Shutting down
+
+Quitting the app skips Riverpod's disposal, so `LocalMindApp` listens with
+`AppLifecycleListener.onExitRequested` and runs `shutDown` (`app/app_shutdown.dart`)
+before it allows the exit:
+
+1. `ChatController.prepareForExit` stops an answer in progress and waits up
+   to 5 s for it to be saved, then closes the model conversation.
+2. Gemma and EmbeddingGemma are unloaded (`InferenceModel.close`,
+   `EmbeddingModel.close`).
+3. The knowledge base and conversation databases are closed.
+
+Only resources that were actually opened are touched
+(`ref.read(provider.exists)`), and the whole shutdown is capped at 8 s. On an
+M1 Pro it takes about 60 ms. While the app runs, unloading or removing a
+model closes it and its chat sessions the same way.
+
+### Context window
+
+`main()` reads the installed memory and sets `contextWindowProvider`:
+8,192 tokens with 16 GB or more, otherwise 4,096
+(`AiConfig.contextWindowFor`). Measured footprint on an M1 Pro: 4K ≈ 0.8 GB,
+8K ≈ 0.8–1.6 GB, 16K ≈ 1.8–2.5 GB, 32K ≈ 3.2–4.8 GB.
+
+`ChatController` counts tokens with the model's own tokenizer
+(`ChatSession.countTokens`): instructions and replayed history when a
+conversation opens, then each prompt (question plus excerpts) and answer.
+LiteRT-LM keeps the last 128 positions for its prefill steps, so the usable
+room is the window minus 128.
+
+- A message that cannot fit even in a new conversation is refused before it
+  is sent, with its size and the limit.
+- A message that does not fit after earlier turns starts a fresh model
+  conversation first (the reply is marked "history reset").
+- `ContextLimitException` from the engine is still handled the same way as a
+  safety net.
+- `ContextMeter` shows the usage above the composer and warns at 80%.
+
+### Speed and CPU
+
+`InferenceService.runSpeedTest` generates up to 64 tokens for a fixed prompt
+and measures time to first token, tokens per second (counted with the
+tokenizer) and CPU usage. CPU time comes from `getrusage` through `dart:ffi`
+(`services/device/process_usage.dart`): CPU time used ÷ wall time, so 100%
+is one busy core (not available on Windows). Memory in use comes from
+`flutter_edge_ai_diagnostics` (`phys_footprint` on macOS).
+
+The speed test runs once at the end of onboarding and on demand in Settings;
+its result is stored in `AppPreferences`. Ratings: 15+ tokens/s fast, 5–15
+usable, below 5 slow. A slow computer gets a plain explanation and a
+"Continue anyway" button rather than a block, so the user decides. Every
+answer also records its speed and CPU (`ChatState.lastAnswer`), shown in
+Settings → Performance.
+
+### Other notes
+
+- Model weights are memory-mapped by LiteRT-LM.
 - The chat model loads at startup (`AiConfig.loadChatModelOnStartup`) so the
   first question does not wait; the embedder loads on first use (0.2 s).
 - Embedding runs in the engine's worker, in batches of 8, so the UI stays

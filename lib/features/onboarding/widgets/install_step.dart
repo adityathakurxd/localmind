@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/format_bytes.dart';
+import '../../../services/ai/speed_test.dart';
 import '../../model_management/model_controller.dart';
+import '../../model_management/performance_controller.dart';
 import '../onboarding_controller.dart';
 import '../onboarding_screen.dart';
 
@@ -16,6 +18,8 @@ class InstallStep extends ConsumerWidget {
         kind: ref.watch(modelControllerProvider(kind)),
     };
     final onboarding = ref.read(onboardingControllerProvider.notifier);
+    final performance = ref.watch(performanceControllerProvider);
+    final speed = performance.result;
     final textTheme = Theme.of(context).textTheme;
     final muted = textTheme.bodyMedium?.copyWith(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -25,11 +29,40 @@ class InstallStep extends ConsumerWidget {
     final allReady = states.values.every((s) => s.status == ModelStatus.ready);
     final isWorking = states.values.any((s) => s.isBusy);
 
-    final (String title, String message, List<Widget> actions) = allReady
+    final (String title, String message, List<Widget> actions) =
+        allReady &&
+            (performance.isRunning || speed == null) &&
+            performance.errorMessage == null
+        ? (
+            'Measuring speed',
+            'Both models are running. A short test now measures how fast '
+                'Gemma answers on this computer.',
+            <Widget>[],
+          )
+        : allReady && speed?.rating == SpeedRating.slow
+        ? (
+            'This computer is slow for LocalMind',
+            'Gemma generated about ${speed!.tokensPerSecond.toStringAsFixed(1)} '
+                'tokens per second here; a comfortable speed is 15 or more. '
+                'Answers may take a minute or longer, and other apps may slow '
+                'down while LocalMind writes. You can still use it.',
+            [
+              FilledButton(
+                onPressed: () => finishOnboarding(context, ref),
+                child: const Text('Continue anyway'),
+              ),
+            ],
+          )
+        : allReady
         ? (
             'LocalMind is ready',
-            'Both models are installed and running on this computer. From '
-                'now on LocalMind works offline.',
+            [
+              'Both models are installed and running on this computer. From '
+                  'now on LocalMind works offline.',
+              if (speed != null)
+                'Measured speed: ${speed.tokensPerSecond.toStringAsFixed(0)} '
+                    'tokens per second on the ${speed.backend.toUpperCase()}.',
+            ].join(' '),
             [
               FilledButton(
                 onPressed: () => finishOnboarding(context, ref),
@@ -84,6 +117,10 @@ class InstallStep extends ConsumerWidget {
         const SizedBox(height: 20),
         for (final kind in ModelKind.values)
           _ModelProgressRow(kind: kind, state: states[kind]!),
+        if (allReady && performance.isRunning) ...[
+          const LinearProgressIndicator(),
+          const SizedBox(height: 18),
+        ],
         const SizedBox(height: 4),
         Text(message, style: muted),
         if (actions.isNotEmpty) ...[

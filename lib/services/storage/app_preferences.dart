@@ -1,13 +1,17 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/local_model_service.dart';
+import '../ai/speed_test.dart';
 
 /// Small settings that must survive restarts.
 class AppPreferences {
   AppPreferences(this._preferences);
 
   static const _onboardingCompleteKey = 'onboarding_complete';
+  static const _speedTestKey = 'speed_test';
 
   static String _installedModelKey(ModelKind kind) =>
       'installed_model_${kind.name}';
@@ -16,6 +20,7 @@ class AppPreferences {
 
   static final keys = {
     _onboardingCompleteKey,
+    _speedTestKey,
     for (final kind in ModelKind.values) ...[
       _installedModelKey(kind),
       _installedModelAtKey(kind),
@@ -35,6 +40,20 @@ class AppPreferences {
 
   Future<void> setOnboardingComplete() =>
       _preferences.setBool(_onboardingCompleteKey, true);
+
+  /// The latest speed test, or null if none ran yet.
+  SpeedTestResult? get speedTest {
+    final json = _preferences.getString(_speedTestKey);
+    if (json == null) return null;
+    try {
+      return SpeedTestResult.fromJson(jsonDecode(json) as Map<String, Object?>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> setSpeedTest(SpeedTestResult result) =>
+      _preferences.setString(_speedTestKey, jsonEncode(result.toJson()));
 
   /// File name of the installed model of this [kind], or null.
   String? installedModel(ModelKind kind) =>

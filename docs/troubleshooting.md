@@ -181,6 +181,24 @@ cache the old Dock icon; run `flutter clean` and rebuild.
 The bundled font covers Latin, Greek and Cyrillic. Other scripts (for example
 Chinese, Arabic or Devanagari) are drawn with the system font.
 
+## "This computer is slow for LocalMind"
+
+The speed test after setup measured fewer than 5 tokens per second. LocalMind
+still works, but answers take a long time. Close other heavy apps, make sure
+the GPU is used (Settings → Performance shows the backend), or use a faster
+computer. Run the test again from Settings at any time.
+
+## "Your message is about N tokens"
+
+The message alone does not fit the model's context window on this computer
+(4,096 tokens, or 8,192 with 16 GB of memory or more). Shorten it, split it,
+or import long text as a document so only the relevant passages are used.
+
+## The context meter turns yellow
+
+The conversation is over 80% of the window. The next question that does not
+fit starts a fresh model memory; use **New chat** for a new topic.
+
 ## "Changed N dependencies" or version solving failures after checkout
 
 Different milestones may use different package versions. After switching tags,

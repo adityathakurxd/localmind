@@ -3,10 +3,22 @@ import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/ai_config.dart';
+import '../device/process_usage.dart';
 import 'local_model_service.dart';
+import 'speed_test.dart';
 
 /// Gemma, the conversational model. The only class that runs text generation.
 class InferenceService implements LocalModelService {
+  InferenceService({
+    this.contextWindowTokens = AiConfig.defaultContextWindowTokens,
+    this.preferredBackend = AiConfig.preferredBackend,
+  });
+
+  /// Context window the model is loaded with; see
+  /// [AiConfig.contextWindowFor].
+  final int contextWindowTokens;
+  final PreferredBackend preferredBackend;
+
   InferenceModel? _model;
 
   /// Registers the LiteRT-LM engine for both chat and embeddings. Call once
@@ -15,6 +27,10 @@ class InferenceService implements LocalModelService {
     inferenceEngines: const [LiteRtLmEngine()],
     embeddingBackends: const [LiteRtEmbeddingBackend()],
   );
+
+  /// Disk space used by every model file the engine manages.
+  static Future<int> modelStorageBytes() async =>
+      (await FlutterEdgeAi.getStorageInfo()).totalSizeBytes;
 
   @override
   String get displayName => AiConfig.chatModelName;
@@ -52,8 +68,8 @@ class InferenceService implements LocalModelService {
     if (isLoaded) return _model!;
     return _model = await FlutterEdgeAi.getActiveModel(
       defaults: AiConfig.chatModel.runtimeDefaults,
-      maxTokens: AiConfig.contextWindowTokens,
-      preferredBackend: AiConfig.preferredBackend,
+      maxTokens: contextWindowTokens,
+      preferredBackend: preferredBackend,
       supportImage: false,
       supportAudio: false,
     );
@@ -61,10 +77,6 @@ class InferenceService implements LocalModelService {
 
   /// Opens a conversation. [history] (oldest first) is replayed into the
   /// model so that a saved conversation can continue where it left off.
-  /// Disk space used by every model file the engine manages.
-  static Future<int> modelStorageBytes() async =>
-      (await FlutterEdgeAi.getStorageInfo()).totalSizeBytes;
-
   Future<ChatSession> openChat({
     String? systemInstruction,
     List<ChatTurn> history = const [],
@@ -83,6 +95,43 @@ class InferenceService implements LocalModelService {
       );
     }
     return _EdgeAiChatSession(chat);
+  }
+
+  /// Generates a short answer and measures speed and CPU usage.
+  Future<SpeedTestResult> runSpeedTest() async {
+    final model = await _activeModel();
+    final chat = await model.openChat(
+      maxOutputTokens: AiConfig.speedTestMaxTokens,
+    );
+    try {
+      final cpuStart = processCpuTime();
+      final watch = Stopwatch()..start();
+      Duration? firstToken;
+      final output = StringBuffer();
+      await chat.addQueryChunk(
+        Message.text(text: AiConfig.speedTestPrompt, isUser: true),
+      );
+      await for (final response in chat.generateChatResponseAsync()) {
+        if (response is! TextResponse) continue;
+        firstToken ??= watch.elapsed;
+        output.write(response.token);
+      }
+      watch.stop();
+      final tokens = await chat.session.sizeInTokens(output.toString());
+      final decoding = watch.elapsed - (firstToken ?? Duration.zero);
+      return SpeedTestResult(
+        backend: (model.activeBackend ?? preferredBackend).name,
+        tokensPerSecond: decoding.inMicroseconds == 0
+            ? 0
+            : tokens /
+                  (decoding.inMicroseconds / Duration.microsecondsPerSecond),
+        timeToFirstToken: firstToken ?? watch.elapsed,
+        cpuPercent: cpuPercentSince(cpuStart, watch.elapsed),
+        measuredAt: DateTime.now(),
+      );
+    } finally {
+      await chat.close();
+    }
   }
 
   @override
@@ -106,6 +155,9 @@ abstract interface class ChatSession {
   /// Sends a user message and streams the reply token by token.
   Stream<String> send(String message);
 
+  /// How many tokens [text] takes in this model's context window.
+  Future<int> countTokens(String text);
+
   Future<void> stop();
 
   Future<void> close();
@@ -125,14 +177,25 @@ class _EdgeAiChatSession implements ChatSession {
   }
 
   @override
+  Future<int> countTokens(String text) => _chat.session.sizeInTokens(text);
+
+  @override
   Future<void> stop() => _chat.stopGeneration();
 
   @override
   Future<void> close() => _chat.close();
 }
 
+/// Set in `main()` from the computer's memory; see
+/// [AiConfig.contextWindowFor].
+final contextWindowProvider = Provider<int>(
+  (ref) => AiConfig.defaultContextWindowTokens,
+);
+
 final inferenceServiceProvider = Provider<InferenceService>((ref) {
-  final service = InferenceService();
+  final service = InferenceService(
+    contextWindowTokens: ref.watch(contextWindowProvider),
+  );
   ref.onDispose(service.unload);
   return service;
 });

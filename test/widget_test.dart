@@ -49,6 +49,32 @@ void main() {
     }
   });
 
+  testWidgets('a slow computer gets a warning but can continue', (
+    tester,
+  ) async {
+    final preferences = await createTestPreferences();
+    final inference = FakeInferenceService()..speedTestTokensPerSecond = 2;
+    await pumpApp(
+      tester,
+      preferences: preferences,
+      inference: inference,
+      embedding: FakeEmbeddingService(installed: false),
+    );
+
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Download models'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('This computer is slow for LocalMind'), findsOneWidget);
+    expect(inference.speedTests, 1);
+
+    await tester.tap(find.text('Continue anyway'));
+    await tester.pumpAndSettle();
+    expect(find.text('How can I help?'), findsOneWidget);
+    expect(preferences.speedTest?.tokensPerSecond, 2);
+  });
+
   testWidgets('set up later enters the app without a model', (tester) async {
     final preferences = await createTestPreferences();
     await pumpApp(tester, preferences: preferences);

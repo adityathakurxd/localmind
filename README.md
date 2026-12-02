@@ -43,6 +43,11 @@ is a Git tag you can check out and run. See
 - **Onboarding.** Device check (platform, memory, disk) that explains rather
   than blocks, then a guided download of both models.
 
+- **Performance aware.** A short speed test after setup rates the computer
+  (slow machines get a clear warning and can continue), Settings shows speed,
+  CPU and memory, the context window is sized to the machine's memory, a
+  meter shows how full the conversation is, and quitting unloads the models
+  cleanly.
 - **Brand design.** LocalMind's logo, palette and Google Sans typography,
   with a white workspace, blue for primary actions and pastel status colours.
 
@@ -103,6 +108,7 @@ flutter test integration_test/embedding_test.dart -d macos \
   --dart-define=ALLOW_MODEL_DOWNLOAD=true
 flutter test integration_test/rag_test.dart -d macos
 flutter test integration_test/answer_accuracy_test.dart -d macos
+flutter test integration_test/performance_test.dart -d macos
 ```
 
 ## Supported formats
@@ -113,26 +119,39 @@ text extraction library, which would add another native dependency.
 
 ## Resource usage
 
-Measured on a MacBook Pro M1 Pro (16 GB), with both models in one
-process:
+Measured on a MacBook Pro M1 Pro (16 GB, 8 cores) with
+`integration_test/performance_test.dart`. Memory is the true footprint
+(Activity Monitor's figure, GPU memory included).
 
-| Stage | Resident memory |
-| --- | --- |
-| App started | ~330 MB |
-| Gemma 4 E2B loaded (GPU) | ~815 MB |
-| + EmbeddingGemma loaded | ~1.1 GB |
-| After answering and indexing | ~1.3 GB |
+| Gemma 4 E2B | GPU (Metal) | CPU |
+| --- | --- | --- |
+| Load | 1.3 s | 0.3–3.6 s |
+| First token | 0.3–0.4 s | 0.4–0.9 s |
+| Generation | ~48 tokens/s | ~31 tokens/s |
+| Reading a long prompt | ~1,600 tokens/s | ~410 tokens/s |
+| CPU while generating | ~100% (1 of 8 cores) | ~260–350% |
 
-| Operation | Time |
+| Context window | Memory | 6,680-token prompt |
+| --- | --- | --- |
+| 4,096 tokens (under 16 GB of memory) | ~0.8 GB | refused, does not fit |
+| 8,192 tokens (16 GB or more) | ~0.8 GB, ~1.6 GB when full | answered in 5.6 s |
+| 16,384 tokens | ~1.8–2.5 GB | answered in 7.8 s |
+| 32,768 tokens | ~3.2–4.8 GB | answered in 10.9 s |
+
+A document question uses about 1,000–1,500 tokens (four excerpts plus the
+answer), so a 4K window holds about 2–3 such turns and 8K about 5–6. When the
+next question does not fit, LocalMind starts a fresh model memory and says
+so; a single message too long for the window is refused before it is sent.
+
+| Other operations | Time |
 | --- | --- |
-| Load Gemma 4 E2B | 1.5 s |
 | Load EmbeddingGemma | 0.2 s |
 | Retrieve + answer a question | 0.5–1.3 s |
 | Index 30 KB of text (40 passages) | 5.6 s |
 
-The model files are memory-mapped, so the operating system can reclaim
-their pages under pressure; resident memory is not the same as memory the
-app cannot give back. Disk: 2.75 GB for the models.
+Disk: 2.75 GB for the models. A slower computer will see lower numbers: the
+speed test after setup measures yours, and **Settings → Performance** shows
+it with the speed and CPU of the latest answer.
 
 ## Licences
 

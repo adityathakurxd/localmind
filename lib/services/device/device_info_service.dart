@@ -1,6 +1,7 @@
 import 'dart:ffi' show Abi;
 import 'dart:io';
 
+import 'package:flutter_edge_ai_diagnostics/flutter_edge_ai_diagnostics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -31,7 +32,7 @@ class DeviceInfoService {
     final modelDirectory = await getApplicationSupportDirectory();
     final abi = Abi.current();
     final results = await Future.wait([
-      _totalMemoryBytes(),
+      totalMemoryBytes(),
       _freeDiskBytes(modelDirectory.path),
     ]);
     return DeviceReport(
@@ -42,7 +43,19 @@ class DeviceInfoService {
     );
   }
 
-  Future<int?> _totalMemoryBytes() async {
+  /// Memory this app holds right now, as the OS counts it (on macOS the
+  /// figure Activity Monitor shows, GPU memory included). Null if unknown.
+  Future<int?> appMemoryBytes() async {
+    try {
+      if (!FlutterEdgeAiDiagnostics.isSupported) return null;
+      return (await FlutterEdgeAiDiagnostics.memorySnapshot()).anonymousBytes;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Installed memory, or null if it cannot be read.
+  Future<int?> totalMemoryBytes() async {
     try {
       if (Platform.isMacOS) {
         final result = await Process.run('/usr/sbin/sysctl', [
