@@ -68,9 +68,7 @@ class PerformanceCard extends ConsumerWidget {
               label: 'Last answer',
               value: lastAnswer == null
                   ? 'No answer yet in this session'
-                  : '${lastAnswer.tokens} tokens at '
-                        '${lastAnswer.tokensPerSecond.toStringAsFixed(1)} '
-                        'tokens/s${_cpu(lastAnswer.cpuPercent)}',
+                  : _describeAnswer(lastAnswer),
             ),
             _Row(
               label: 'Memory in use',
@@ -124,6 +122,18 @@ class PerformanceCard extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// Very short answers are too quick to time meaningfully.
+  static String _describeAnswer(AnswerStats answer) {
+    final measurable =
+        answer.tokens >= 10 &&
+        answer.duration >= const Duration(milliseconds: 250);
+    if (!measurable) return '${answer.tokens} tokens';
+    final rate = answer.tokensPerSecond;
+    return '${answer.tokens} tokens at '
+        '${rate.toStringAsFixed(rate >= 10 ? 0 : 1)} tokens/s'
+        '${_cpu(answer.cpuPercent)}';
   }
 
   static String _cpu(double? percent) =>

@@ -37,6 +37,7 @@ versions move on.
 | 7. Final app | `07-final-app` | Import, saved chats, settings |
 | 8. Brand design | `08-brand-design` | Logo, palette, font, app icons |
 | 9. Performance | `09-performance` | Clean shutdown, context limits, speed and CPU |
+| 10. Sidebar | `10-sidebar-design` | Collapsible sidebar with a gradient header |
 
 **Before you start:** Flutter 3.50.1 or newer, a desktop toolchain (Xcode +
 CocoaPods on macOS, Visual Studio 2022 on Windows, GTK dev packages on Linux),
@@ -627,6 +628,46 @@ real getrusage readings on the host, the slow-computer onboarding path.
 
 Done when: quitting logs a clean shutdown, long conversations never fail
 with an engine error, and Settings shows measured speed, CPU and memory.
+````
+
+---
+
+## 10. Collapsible sidebar
+
+````text
+Milestone 10: collapsible sidebar with a gradient header. Tag:
+10-sidebar-design.
+
+Gradient "Red Horizon (Halftone)", left to right:
+0% #0C0B0C, 25% #7A2621, 50% #D7585E, 75% #EEB0BD, 100% #C2C6CD.
+Use it only as a header band behind the logo at the top of the sidebar; the
+rest of the sidebar stays white with the brand blue for selection.
+
+Build:
+- AppColors.redHorizon as a LinearGradient with those stops.
+- A header band (~72 px) in the gradient, with a subtle halftone dot screen
+  painted on top (CustomPainter: white dots at low opacity whose radius
+  shrinks towards the light end). Put the logo on the dark end in white:
+  Image.asset(color: Colors.white, colorBlendMode: BlendMode.srcIn) turns
+  the coloured symbol into a white one without a new asset.
+- A collapse toggle at the bottom of the sidebar (double-arrow icon with a
+  tooltip). Persist the choice in preferences through a small Riverpod
+  Notifier. Below the narrow-window breakpoint, keep the sidebar collapsed
+  and hide the toggle.
+- Animate the width (AnimatedContainer ~220 ms, easeOutCubic) inside a
+  ClipRect, and decide "icons only" from the actual width with a
+  LayoutBuilder, so labels disappear before they would overflow.
+
+Pitfall we hit: mid-animation the logo row was a few pixels too wide for
+the band; wrap the app name in Flexible with TextOverflow.clip, and give
+every label maxLines: 1 and softWrap: false.
+
+Tests: collapse and expand with the toggle (and that preferences change),
+a collapsed sidebar restored after a restart, narrow windows force icons and
+hide the toggle.
+
+Done when: the sidebar collapses smoothly, stays collapsed after a restart,
+and the header shows the gradient with a white logo.
 ````
 
 ---

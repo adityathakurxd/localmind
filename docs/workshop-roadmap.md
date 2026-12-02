@@ -19,6 +19,7 @@ flutter pub get
 | 07 | `07-final-app` | Done | Document import, persistence, settings, polish |
 | 08 | `08-brand-design` | Done | Logo, palette, Google Sans, app icons |
 | 09 | `09-performance` | Done | Clean shutdown, context sizing and meter, speed test, CPU and memory |
+| 10 | `10-sidebar-design` | Done | Collapsible sidebar with a Red Horizon gradient header |
 
 ## 01 – Flutter setup
 
@@ -213,3 +214,16 @@ Goal: know what the model costs on each computer, and release it properly.
 What to look at: `lib/app/app_shutdown.dart`,
 `lib/features/chat/chat_controller.dart`,
 `lib/services/device/process_usage.dart`.
+
+## 10 – Collapsible sidebar
+
+Goal: a more modern shell that gives the content more room.
+
+- A collapse toggle at the bottom of the sidebar, animated, remembered in
+  preferences; narrow windows stay collapsed and hide it.
+- A "Red Horizon" gradient band with a halftone dot texture behind a white
+  logo at the top of the sidebar; the rest stays white with blue selection.
+- Widget tests for collapsing, restoring after restart and narrow windows.
+
+What to look at: `lib/shared/widgets/sidebar.dart`,
+`lib/shared/widgets/app_shell.dart`.

@@ -50,10 +50,12 @@ is a Git tag you can check out and run. See
   cleanly.
 - **Brand design.** LocalMind's logo, palette and Google Sans typography,
   with a white workspace, blue for primary actions and pastel status colours.
+  A collapsible sidebar (remembered between launches) carries the logo on a
+  "Red Horizon" gradient band.
 
 Milestone history: desktop shell (01), on-device chat (02), onboarding (03),
 vector database (04), embeddings (05), RAG (06), final app (07), brand
-design (08). See the [roadmap](docs/workshop-roadmap.md).
+design (08), performance (09), collapsible sidebar (10). See the [roadmap](docs/workshop-roadmap.md).
 
 ## Requirements
 

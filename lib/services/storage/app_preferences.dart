@@ -12,6 +12,7 @@ class AppPreferences {
 
   static const _onboardingCompleteKey = 'onboarding_complete';
   static const _speedTestKey = 'speed_test';
+  static const _sidebarCollapsedKey = 'sidebar_collapsed';
 
   static String _installedModelKey(ModelKind kind) =>
       'installed_model_${kind.name}';
@@ -21,6 +22,7 @@ class AppPreferences {
   static final keys = {
     _onboardingCompleteKey,
     _speedTestKey,
+    _sidebarCollapsedKey,
     for (final kind in ModelKind.values) ...[
       _installedModelKey(kind),
       _installedModelAtKey(kind),
@@ -40,6 +42,12 @@ class AppPreferences {
 
   Future<void> setOnboardingComplete() =>
       _preferences.setBool(_onboardingCompleteKey, true);
+
+  bool get isSidebarCollapsed =>
+      _preferences.getBool(_sidebarCollapsedKey) ?? false;
+
+  Future<void> setSidebarCollapsed(bool collapsed) =>
+      _preferences.setBool(_sidebarCollapsedKey, collapsed);
 
   /// The latest speed test, or null if none ran yet.
   SpeedTestResult? get speedTest {

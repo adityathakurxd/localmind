@@ -448,6 +448,17 @@ system font). Google's trademark notice asks that modified versions not be
 called "Google Sans", so the family is renamed **LocalMind Sans**; the OFL and
 copyright notices stay in the files.
 
+**Sidebar.** The top of the sidebar is a band in the "Red Horizon" gradient
+(`AppColors.redHorizon`: #0C0B0C → #7A2621 → #D7585E → #EEB0BD → #C2C6CD,
+left to right) under a halftone dot screen (`_HalftonePainter`) that fades
+out towards the light end. The logo sits on the dark end in white
+(`BrandSymbol(color: Colors.white)` tints the PNG with `BlendMode.srcIn`).
+The rest of the sidebar stays white with blue selection. A toggle collapses
+it to a 72 px icon rail; `SidebarCollapsedNotifier` remembers the choice in
+`AppPreferences`. Below 900 px window width it is always collapsed and the
+toggle is hidden. The width animates, and the content switches to icons by
+its actual width, so nothing overflows mid-animation.
+
 **Logo.** The brain symbol stands on its own (compact sidebar, app icon) and
 with the wordmark (expanded sidebar, onboarding, README). The app icon puts
 the symbol on an opaque white rounded tile on Apple's 1024 px grid; the same

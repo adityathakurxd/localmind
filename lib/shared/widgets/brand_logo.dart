@@ -4,15 +4,20 @@ import '../../core/constants/app_constants.dart';
 
 /// The LocalMind brain symbol, without the wordmark.
 class BrandSymbol extends StatelessWidget {
-  const BrandSymbol({this.size = 32, super.key});
+  const BrandSymbol({this.size = 32, this.color, super.key});
 
   final double size;
+
+  /// Draws the symbol in one colour, e.g. white on a dark background.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Image.asset(
     'assets/brand/symbol.png',
     width: size,
     height: size,
+    color: color,
+    colorBlendMode: color == null ? null : BlendMode.srcIn,
     semanticLabel: AppConstants.appName,
   );
 }

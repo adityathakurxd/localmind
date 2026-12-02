@@ -27,6 +27,18 @@ abstract final class AppColors {
   static const onCoral = Color(0xFF8A2D12);
 
   static const error = Color(0xFFB42318);
+
+  /// "Red Horizon", used for the sidebar's header band.
+  static const redHorizon = LinearGradient(
+    colors: [
+      Color(0xFF0C0B0C),
+      Color(0xFF7A2621),
+      Color(0xFFD7585E),
+      Color(0xFFEEB0BD),
+      Color(0xFFC2C6CD),
+    ],
+    stops: [0, 0.25, 0.5, 0.75, 1],
+  );
 }
 
 abstract final class AppTheme {
