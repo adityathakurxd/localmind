@@ -164,6 +164,10 @@ it with the speed and CPU of the latest answer.
 
 ## Licences
 
+- Code: [Apache License 2.0](LICENSE). Build on it, fork it, ship it.
+- Name and logo: the "LocalMind" name and the logo files in `assets/` are not
+  part of that grant (Apache 2.0 §6 covers no trademarks). Rename and
+  re-brand what you build from this.
 - Fonts: `assets/fonts/LocalMindSans-*.ttf` are static, subset instances of
   [Google Sans](https://github.com/googlefonts/googlesans) under the
   [SIL Open Font License 1.1](assets/fonts/OFL.txt), renamed as a modified
