@@ -9,16 +9,33 @@ pitfalls that cost time. They tell the assistant *what* to build and *what to
 watch out for*, but still ask it to read the package docs and verify, because
 versions move on.
 
+LocalMind is the reference build, not the only one. The same ten milestones —
+a local model, a vector database, embeddings, retrieval, a desktop app around
+them — carry any private assistant over your own documents. Bring an idea,
+write the six-line brief in [Bring your own idea](#bring-your-own-idea), and
+have your coding agent retarget every prompt to it before you build.
+
 ## How to use them
 
-1. Start an empty folder and open your AI coding assistant there.
-2. Paste the **Project brief** first. If your assistant supports a project
-   instructions file (for example `CLAUDE.md` or `AGENTS.md`), save the brief
-   there instead so it applies to every prompt.
-3. Paste one milestone prompt at a time. Let the assistant finish, check the
+1. Start an empty folder and open your AI coding assistant there — Claude
+   Code, Antigravity, Cursor, Copilot, anything that can read and write files
+   and run commands.
+2. Decide what you are building: LocalMind as written, or your own idea. For
+   your own idea, fill in the **Idea brief** in
+   [Bring your own idea](#bring-your-own-idea) first — it takes five minutes
+   and every later prompt reads from it.
+3. Paste the **Project brief** first, with your idea brief inside it. If your
+   assistant supports a project instructions file (for example `CLAUDE.md` or
+   `AGENTS.md`), save the brief there instead so it applies to every prompt.
+4. Building your own idea? Paste **0b. Retarget the prompts** next. The
+   assistant rewrites the ten milestone prompts for your product, asks you
+   what it cannot guess, and tells you which parts of your idea will not fit.
+   Review its `docs/my-prompts.md` and build from that.
+5. Paste one milestone prompt at a time. Let the assistant finish, check the
    result yourself (each prompt ends with a checklist), then move on.
-4. Stuck or short on time? Check out the matching tag from the reference repo
-   and continue from there:
+6. Stuck or short on time? Check out the matching tag from the reference repo
+   and continue from there — the tags hold LocalMind's code, so a retargeted
+   build reads them as reference rather than continuing from them:
 
    ```sh
    git clone https://github.com/adityathakurxd/localmind.git
@@ -28,6 +45,7 @@ versions move on.
 | Prompt | Tag in the reference repo | You end up with |
 | --- | --- | --- |
 | 0. Project brief | — | Shared rules for every milestone |
+| 0b. Retarget the prompts | — | The ten prompts rewritten for your own idea |
 | 1. Flutter setup | `01-flutter-setup` | Desktop shell with sidebar and routing |
 | 2. Local AI | `02-local-ai-integration` | Gemma 4 E2B chatting on your machine |
 | 3. Onboarding | `03-onboarding-model-management` | Device check and guided model download |
@@ -73,6 +91,90 @@ too.
 
 ---
 
+## Bring your own idea
+
+LocalMind answers questions about your notes. The same machinery answers
+questions about anything you can keep as text: field notes, a product's
+support history, lecture transcripts, your own legal filings, a decade of
+race logs. Pick a corpus you actually have and a question you actually ask of
+it, and all ten milestones keep their shape — the names, the documents and
+the wording are what change.
+
+### Does your idea fit?
+
+It fits when:
+
+- The content is text you have, or can export as `.txt` or `.md`.
+- A good answer is a passage with its source attached, not a prediction and
+  not a calculation.
+- It is useful to one person, on one computer, offline.
+- A few hundred documents or fewer: enough that retrieval earns its place,
+  small enough to index on a laptop during the workshop.
+
+Leave it for another day when it needs:
+
+- Live or private web data, or any hosted model. Nothing here calls the
+  network after setup.
+- Images, audio, video or scanned PDFs as the real content. Nothing in these
+  milestones indexes anything but text.
+- Accounts, sharing or more than one user. There is no server.
+- Arithmetic to be right. A 2B model reads a table, it does not compute one;
+  milestone 6 has to work around exactly this. Keep totals out of the promise.
+- A bigger model. Gemma 4 E2B is what fits comfortably in 8 GB of RAM.
+
+### Idea brief
+
+Six lines is enough. It goes inside the project brief in prompt 0, and prompt
+0b rewrites the milestones from it.
+
+````text
+My idea
+- Product name: <one or two words>
+- One line: <who it is for> can ask questions about <their documents> without
+  anything leaving their computer.
+- Documents: <what you will import — 20 lab notebooks as Markdown, 200
+  exported support emails as text, a semester of lecture transcripts …>
+- The five questions it must answer well: <list them; this is your test set>
+- Where an answer must be exact: <quote the passage verbatim, name the source
+  document, give the heading or date …>
+- Out of scope for the workshop: <what you are deliberately not building>
+````
+
+The fourth line does the most work. If you cannot name five real questions and
+say where their answers live, the idea is not ready — build LocalMind instead
+and come back to it.
+
+### What each milestone keeps, and what is yours
+
+| Milestone | Keep as written | Yours to change |
+| --- | --- | --- |
+| 1. Flutter setup | Shell, routing, sidebar, theme tokens, platform setup | App name and window title, what the three destinations are called |
+| 2. Local AI | Engine, model, service boundary, offline check | The system instruction, the first-run example prompt |
+| 3. Onboarding | Device checks, download, persistence, redirects | Welcome copy: what your product is, why offline matters for it |
+| 4. Vector database | Schema, sqlite-vec, profile binding, tests | Entity names, the metadata you want to filter on (author, date, case) |
+| 5. Embeddings | Model, indexing queue, chunker structure | Chunk size and split rules for your document shape, the fixtures |
+| 6. RAG | Retrieval, measured threshold, grounding states | Answer rules, citation style, refusal wording, your question set |
+| 7. Final app | Import pipeline, conversations, settings | Accepted file types, suggested questions, empty states |
+| 8. Brand design | Asset script, theme plumbing, font licence care | Name, palette, logo, tagline, principles |
+| 9. Performance | Measurement harness, context sizing, shutdown | The numbers you quote in your README |
+| 10. Sidebar | Collapse, persistence, animation | The gradient and the header treatment |
+
+Nothing in the middle column is worth re-deriving: it is where the version
+numbers, the verified APIs and the pitfalls live.
+
+### Example ideas that fit
+
+- **Fieldnote** — five seasons of ecology survey notes: "where did we last see
+  the ringed plover, and in what weather?"
+- **Runbook** — a team's incident postmortems: "what did we do the last time
+  this alert fired at 3 am?"
+- **Caselight** — a solo lawyer's own filings: "what have we argued about
+  easements, and in which matter?"
+- **Syllabus** — a semester of lecture transcripts and readings: "what did the
+  lecturer actually say about the Coase theorem?"
+
+---
+
 ## 0. Project brief
 
 Paste this first, or save it as your assistant's project instructions file.
@@ -82,6 +184,20 @@ We are building LocalMind: a private, offline-first AI knowledge assistant for
 desktop, in Flutter and Dart. Users import their notes and documents; the app
 embeds them locally, stores them in a local vector database, and answers
 questions with an on-device Gemma model. Nothing leaves the computer.
+
+My idea: if the block below is filled in, we are building that product
+instead, on exactly this architecture. Keep the stack, the layering, the
+testing approach and every pitfall in these prompts as written; change names,
+domain language, document types, test data and user-facing copy to fit my
+idea. If the block is empty, build LocalMind as described above.
+
+My idea
+- Product name:
+- One line:
+- Documents:
+- The five questions it must answer well:
+- Where an answer must be exact:
+- Out of scope for the workshop:
 
 We build it in milestones. Only work on the milestone I ask for. When it is
 done, stop and wait for me.
@@ -140,6 +256,68 @@ Workflow for every milestone:
 4. Commit with a conventional commit message and create the milestone's git
    tag. Never commit model files, build output, secrets or .env files.
 5. Tell me what you built, the results of the checks, and known limitations.
+````
+
+---
+
+## 0b. Retarget the prompts to your idea
+
+Skip this if you are building LocalMind. Otherwise paste it straight after the
+project brief, with the milestone prompts available to the assistant: paste
+them too, or point it at
+`https://github.com/adityathakurxd/localmind/blob/main/docs/workshop-prompts.md`.
+
+````text
+Before we build anything, retarget this workshop's prompts to my idea.
+
+You have my idea brief in the project brief, and the ten milestone prompts
+from docs/workshop-prompts.md. Rewrite those prompts so they build MY
+product, and write the result to docs/my-prompts.md with the same structure:
+one fenced block per milestone, each self-contained enough that I can paste
+it on its own, in the same order, with the same tags.
+
+Change:
+- Names: product name, window and app title, bundle identifier, and the names
+  of screens, routes, services, entities and database files.
+- Domain language and every user-facing string: onboarding copy, empty
+  states, labels, suggested questions, error messages.
+- The document shape: accepted file types and size limits, how a document is
+  split into chunks, what metadata travels with a chunk, and what I can
+  filter on.
+- The model's instructions: milestone 2's system instruction and milestone
+  6's answer rules, so answers come out the way my domain expects them —
+  what to quote, how to cite, when to refuse.
+- The test data: replace LocalMind's fixtures with fixtures that look like my
+  corpus, and turn the five questions from my brief into milestone 6's
+  end-to-end evaluation, with the answer I would accept for each.
+- Milestone 8: my palette, logo, tagline and principles. If I have no brand
+  yet, propose one and label it a proposal.
+
+Keep exactly as written:
+- Every package name and version, every API call, class and parameter.
+- The layering (lib/app, lib/core, lib/features, lib/services, lib/shared)
+  and the rule that widgets never call packages directly.
+- Every "pitfall we hit" and every testing tip. They are facts about this
+  stack, not about LocalMind, and they were paid for in debugging time.
+- The [macOS only] and [Windows only] labels, except that you may drop the
+  ones for the platform I am not on.
+- The milestone boundaries, the tags, and a "done when" checklist per
+  milestone — reworded for my product, no softer than the original.
+
+Where my idea needs something the prompts do not cover (a new document type,
+an extra metadata field, a different retrieval shape), add it to the
+milestone it belongs to, say so in your summary, and keep it as small as it
+can be.
+
+Then tell me, briefly:
+1. The retargeted milestones, one line each, saying what changed.
+2. What my idea asks for that these milestones cannot carry. Be blunt: name
+   what will not work offline, what this model cannot do, what will not fit
+   the time, and what I should cut or substitute.
+3. What you need from me before milestone 1 — document shape, metadata, the
+   five questions. Ask; do not guess.
+
+Write no application code yet. Stop after docs/my-prompts.md and the summary.
 ````
 
 ---
@@ -400,6 +578,12 @@ Done when: all database tests pass on the host and inside the app.
 
 ## 5. Embeddings
 
+Your idea: the chunker is the part that has to fit your documents. Dated
+entries, threaded emails, transcripts with speakers and legal clauses each
+split differently, and a chunk that straddles two entries retrieves badly.
+Tell the assistant what a single self-contained passage looks like in your
+corpus, and keep the metadata you will want to filter on.
+
 ````text
 Milestone 5: local embeddings and document indexing. Tag: 05-embeddings.
 
@@ -466,6 +650,11 @@ model ranks semantically related text higher.
 ---
 
 ## 6. Retrieval-augmented generation
+
+Your idea: this is where the five questions from your idea brief become the
+evaluation. Write them, with the answer you would accept, before you read the
+model's output — and spell out your domain's answer rules (quote verbatim,
+cite the source, refuse rather than infer) as explicitly as the rules below.
 
 ````text
 Milestone 6: answer questions from the knowledge base. Tag: 06-rag.
@@ -604,6 +793,11 @@ continue the conversation, all offline.
 ---
 
 ## 8. Brand design
+
+Your idea: swap in your own name, palette, logo and principles. The parts
+worth copying are the generated-asset script, the theme plumbing and the care
+over the font licence; the LocalMind brand below is only an example of how
+specific the direction has to be before an assistant can apply it.
 
 ````text
 Milestone 8: apply the brand. Tag: 08-brand-design.
@@ -774,6 +968,22 @@ and the header shows the gradient with a white logo.
 
 ## Facilitator notes
 
+- **Run the idea round early.** Ten minutes before milestone 1: everyone
+  writes the six-line idea brief and reads it to one other person. The
+  question that sorts the ideas is "name five questions you would ask it, and
+  say where the answers live". Anyone who cannot builds LocalMind — that is a
+  fine outcome, not a failure.
+- **Retargeting costs a round.** Budget 15 minutes for prompt 0b and its
+  review; the assistant usually comes back with two or three questions about
+  document shape before it can finish.
+- **Steer scope, not ambition.** The overreach is always the same: scanned
+  PDFs and images, live data, and numbers that must add up. Catch it in the
+  idea round, because milestone 6 is where it surfaces as a bad answer.
+- **Retargeted builds cannot fall back on the tags.** The tags hold
+  LocalMind's code. Tell attendees the tags are reference to read and a
+  LocalMind checkpoint to restart from, not a checkpoint for their own
+  product. Pairing one LocalMind build with one retargeted build in each pair
+  keeps a working checkout on the table.
 - **Models are big.** Gemma is 2.6 GB. Ask attendees to download it before
   the workshop: run milestone 2's integration test with
   `--dart-define=ALLOW_MODEL_DOWNLOAD=true` (or check out

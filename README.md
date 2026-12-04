@@ -170,5 +170,6 @@ it with the speed and CPU of the latest answer.
 - [Architecture](docs/architecture.md)
 - [Workshop roadmap](docs/workshop-roadmap.md)
 - [Workshop prompts](docs/workshop-prompts.md): build the app yourself with an
-  AI coding assistant, one milestone at a time
+  AI coding assistant, one milestone at a time — or bring your own idea and
+  have the assistant retarget every prompt to it
 - [Troubleshooting](docs/troubleshooting.md)
