@@ -61,11 +61,17 @@ design (08), performance (09), collapsible sidebar (10). See the [roadmap](docs/
 
 | Tool | Version |
 | --- | --- |
-| Flutter | 3.50.1 stable or newer |
-| Dart | 3.14 or newer |
+| Flutter | Any stable that ships Dart 3.14 or newer |
+| Dart | 3.14 or newer (the pubspec requires `^3.14.0`) |
 | macOS | macOS 14 or newer on Apple Silicon, Xcode, CocoaPods |
 | Windows | Windows 10/11 **x64**, Visual Studio 2022 with "Desktop development with C++", **Developer Mode** on. Windows on ARM (Snapdragon X) is not supported: the inference engine has no ARM64 build. |
 | Linux | x64 or arm64, `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev` |
+
+We built and measured LocalMind on Flutter 3.50.1, but that is not a floor:
+any stable with Dart 3.14 works. The one exception is macOS with **Xcode 27 or
+newer**, where older Flutter tools fail `flutter build macos` on
+`lipo -verify_arch` — there you do need Flutter 3.50.1 or newer. See
+[troubleshooting](docs/troubleshooting.md).
 
 The LiteRT-LM native library is downloaded automatically during the first
 build (SHA-256 verified), so that build needs an internet connection.

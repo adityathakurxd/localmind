@@ -60,7 +60,8 @@ have your coding agent retarget every prompt to it before you build.
 
 ## Before you start
 
-Everyone needs Flutter 3.50.1 or newer, about 3 GB of free disk space for the
+Everyone needs a Flutter stable that ships Dart 3.14 or newer (check with
+`flutter --version`), about 3 GB of free disk space for the
 models, 8 GB of RAM or more, and internet for the first build and the model
 download. Then follow the column for your computer:
 
@@ -68,6 +69,7 @@ download. Then follow the column for your computer:
 | --- | --- | --- |
 | Supported hardware | Apple Silicon (M1 or newer) | x64 (Intel or AMD), Windows 10 or 11 |
 | **Not supported** | Intel Macs | **Windows on ARM** (Snapdragon X, Surface Pro X): the inference engine has no ARM64 build. Bring an x64 PC or a Mac. |
+| Flutter version | Any stable with Dart 3.14+, but **3.50.1 or newer if you are on Xcode 27+** (older tools fail `flutter build macos` on `lipo -verify_arch`) | Any stable with Dart 3.14+ |
 | Toolchain | Xcode and CocoaPods | Visual Studio 2022 with the **Desktop development with C++** workload |
 | One-time setting | — | Turn on **Developer Mode** (Settings → System → For developers). Without it, builds fail with "Building with plugins requires symlink support". |
 | Run and test with | `flutter run -d macos`, `-d macos` | `flutter run -d windows`, `-d windows` |
@@ -210,7 +212,9 @@ Run and test with `-d macos` on macOS and `-d windows` on Windows.
 Stack (these versions are known to work together; check pub.dev for newer
 compatible versions, but do not mix major versions of the flutter_edge_ai
 packages):
-- Flutter 3.50.1+ (Dart 3.14), desktop only: macOS, Windows, Linux
+- Flutter: any stable that ships Dart 3.14 or newer (we built on 3.50.1; on
+  macOS with Xcode 27 or newer, 3.50.1+ is required). Desktop only: macOS,
+  Windows, Linux
 - State management and dependency injection: flutter_riverpod 3.x, providers
   written by hand (no code generation)
 - Routing: go_router 18.x
@@ -357,8 +361,10 @@ Pitfalls we hit:
 - [macOS only] Current Xcode rejects the template's macOS 10.15 deployment
   target. Set MACOSX_DEPLOYMENT_TARGET to 12.0 in the Xcode project (it
   becomes 14.0 in milestone 2).
-- [macOS only] Flutter 3.44 cannot build macOS release apps with Xcode 27
-  (lipo -verify_arch fails). Use Flutter 3.50.1 or newer.
+- [macOS only] Older Flutter stables (3.44, for example) cannot build macOS
+  release apps with Xcode 27 or newer: lipo -verify_arch fails. On Xcode 27+
+  use Flutter 3.50.1 or newer; on older Xcode any stable with Dart 3.14 is
+  fine.
 - [Windows only] "Building with plugins requires symlink support": turn on
   Developer Mode in Windows settings.
 

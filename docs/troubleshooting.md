@@ -8,11 +8,11 @@ regenerate the macOS runner with `flutter create`, set it to 12.0 again.
 
 ## macOS release build: "FlutterMacOS does not contain architectures "arm64 x86_64""
 
-Happens with Flutter 3.44 and Xcode 27. The `lipo` shipped with Xcode 27
+Happens with older Flutter stables (3.44, for example) on Xcode 27 or newer. The `lipo` shipped with Xcode 27
 rejects the multi-architecture `-verify_arch` call that older Flutter tools
 make during `flutter build macos`. Debug builds are not affected.
 
-Fix: use Flutter 3.50.1 or newer (`flutter upgrade`), then
+Fix: on Xcode 27 or newer, use Flutter 3.50.1 or newer (`flutter upgrade`), then
 `flutter clean && flutter pub get`.
 
 ## `flutter upgrade` refuses: "Your flutter checkout has local changes"
